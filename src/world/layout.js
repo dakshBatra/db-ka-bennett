@@ -114,7 +114,7 @@ export const PLACES = [
   { id: 'courts', name: 'The Courts', sub: 'Basketball & tennis', x: 128, z: 101, look: 0, c: '#ee6b3b', icon: '🏀', say: 'Winner stays. Loser buys chai.' },
   { id: 'football', name: 'Football Ground', sub: 'Golden hour spot', x: 63, z: 101, look: 90, c: '#4caf50', icon: '⚽', say: 'One more goal, then we go.' },
   { id: 'stage', name: 'Open Air Stage', sub: 'A little imagination', x: -27, z: 104, look: 0, c: '#8a63d2', icon: '🎤', say: 'Mic check. Hello, hello, Bennett!' },
-  { id: 'pond', name: 'Duck Pond', sub: 'South side', x: -68, z: 104, look: 270, c: '#48b6d8', icon: '🦆', say: 'Boss duck. Do not argue.' },
+  { id: 'pond', name: 'Duck Pond', sub: 'South side', x: -64.9, z: 103.4, look: 270, c: '#48b6d8', icon: '🦆', say: 'Boss duck. Do not argue.' },
   { id: 'cricket', name: 'Cricket Ground', sub: 'North field', x: -31, z: -103, look: 300, c: '#6aa84f', icon: '🏏', say: 'Tape ball, big dreams.' },
   { id: 'kite', name: 'Kite Meadow', sub: 'North-east green', x: 122, z: -96, look: 0, c: '#ff8a5c', icon: '🪁', say: 'Sakraat ki practice, abhi se.' },
   { id: 'gate2', name: 'Gate 2', sub: 'Avenue end', x: -160, z: -76, look: 90, c: '#6d8f3a', icon: '🌲', say: 'The whole avenue is one long tunnel of trees.' },
