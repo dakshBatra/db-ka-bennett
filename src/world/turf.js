@@ -1,0 +1,27 @@
+// Real blades of grass round the hero. One patch of clumps that always stays with the camera: a clump that falls behind appears again in front, always at the same places of the world.
+import * as THREE from 'three';
+import { patch, U } from '../engine/clay.js';
+import { rng } from '../engine/builder.js';
+import { BUILDINGS, ROADS, PLAZAS, LAWNS, CIRCLE, FIELD, CRICKET } from './layout.js';
+const S = 1024 * 2, X0 = -200, Z0 = -170, W = 400, H = 330;
+// green = where grass may grow, red = how tall (mown lawns are short)
+export function grassMask(solids, bare = []) {
+  const c = document.createElement('canvas'); c.width = S; c.height = Math.round(S * H / W); const g = c.getContext('2d'), k = S / W; const R = (x0, x1, z0, z1, m = 0) => g.fillRect((x0 - m - X0) * k, (z0 - m - Z0) * k, (x1 - x0 + 2 * m) * k, (z1 - z0 + 2 * m) * k), D = (x, z, r, q = r) => { g.beginPath(); g.ellipse((x - X0) * k, (z - Z0) * k, r * k, q * k, 0, 0, 7); g.fill(); };
+  g.fillStyle = 'rgb(200,255,0)'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = 'rgb(105,255,0)'; for (const [a, b, d, e] of LAWNS) R(a, b, d, e); g.fillStyle = 'rgb(70,255,0)'; R(FIELD.x0, FIELD.x1, FIELD.z0, FIELD.z1); D(CRICKET.x, CRICKET.z, CRICKET.rx, CRICKET.rz);
+  g.fillStyle = 'rgb(0,0,0)'; for (const r of ROADS) R(r.x0, r.x1, r.z0, r.z1, .14); for (const r of PLAZAS) R(r.x0, r.x1, r.z0, r.z1, .12); for (const r of BUILDINGS) R(r.x0, r.x1, r.z0, r.z1, .3); D(CIRCLE.x, CIRCLE.z, CIRCLE.R + .14); for (const s of solids) { if (s.b || s.w) continue; if (s.r) D(s.x, s.z, Math.min(s.r, .6) + .05); else R(s.x0, s.x1, s.z0, s.z1, .02); } for (const b of bare) b.r ? D(b.x, b.z, b.r, b.q || b.r) : R(b.x0, b.x1, b.z0, b.z1);
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; return t;
+}
+export class Turf {
+  constructor(scene, mask, o = {}) {
+    const R = rng(12), half = this.half = o.half || 21, step = o.step || .37, n = Math.floor(2 * half / step), P = [], N = [], C = [], F = [], I = [], blades = o.blades || 11;
+    for (let i = 0; i < blades; i++) { const a = R() * 6.283, d = R() ** .6 * step * .78, x = Math.cos(a) * d, z = Math.sin(a) * d, q = R() * 6.283, w = R.r(.006, .0105) * (o.wide || 1), h = R.r(.55, 1.15), le = R.r(.10, .55), dx = Math.cos(q), dz = Math.sin(q), k = P.length / 3, tone = R.r(.72, 1.12), dry = R() < .13; const px = -dz * w, pz = dx * w;
+      for (const [t, s] of [[0, 1], [0, -1], [.55, .8], [.55, -.8], [1, 0]]) { P.push(x + px * s + dx * le * t * t * .12, h * t * .1, z + pz * s + dz * le * t * t * .12); const nx = dx * .35 + px / w * s * .35, nz = dz * .35 + pz / w * s * .35, l = Math.hypot(nx, 1, nz); N.push(nx / l * 127, 127 / l, nz / l * 127, 0); const b = tone * (.42 + .72 * t); C.push(...(dry ? [172, 156, 96] : [112, 130, 55]).map(v => Math.min(255, v * b)), 24); F.push(0, 0, 0, 0); } I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2, k + 2, k + 3, k + 4); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(N), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(C), 4, true)); g.setAttribute('fx', new THREE.BufferAttribute(new Uint8Array(F), 4, true)); g.setIndex(I);
+    const mat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, metalness: 1 }), { see: false, key: 'turf', extra: (v, f, s) => { s.uniforms.tMask = { value: mask }; s.uniforms.uHalf = { value: half };
+      v = v.replace('uniform float uTime,uBend,uWind;', 'uniform float uTime,uBend,uWind,uHalf; uniform sampler2D tMask; uniform vec3 uCam,uHero; uniform vec4 uAORect; uniform mediump sampler2DArray tA;')
+        .replace('mvPosition=modelMatrix*mvPosition; vW=mvPosition.xyz;', `{ vec2 o=instanceMatrix[3].xz, c=uCam.xz; vec2 b=mod(o-c+uHalf,2.*uHalf)-uHalf+c; vec4 mk=texture2D(tMask,(b-uAORect.xy)/uAORect.zw); float d=length(b-uCam.xz); float far=1.-smoothstep(uHalf*.62,uHalf*.98,d); float hh=(.35+mk.r*1.9)*far*step(.5,mk.g); vec2 l=mvPosition.xz-o; float y=mvPosition.y; 
+          vec2 w=vec2(sin(uTime*1.3+b.x*.35+b.y*.21)+.5*sin(uTime*3.1+b.x*1.7),cos(uTime*1.1+b.y*.4)+.5*sin(uTime*2.7+b.y*1.9))*.12*uWind*y*(.6+mk.r); vec2 hd=b-uHero.xz; float hr=length(hd); vec2 pu=hd/max(hr,.05)*smoothstep(.55,.15,hr)*.9*y; float m1=texture(tA,vec3(b*.021,10.)).a-.33; float bare=1.-smoothstep(.12,.26,m1+(texture(tA,vec3(b.yx*.0071+.3,1.)).a-.5)*.9); hh*=mix(.25,1.,bare);
+          mvPosition=vec4(b.x+l.x+w.x+pu.x,y*hh*(1.-.6*smoothstep(.5,.1,hr))+.022,b.y+l.y+w.y+pu.y,1.); if(hh<.02) mvPosition.xyz=vec3(b.x,-5.,b.y); vColor.rgb*=mix(vec3(1.),vec3(1.25,1.08,.72),clamp(.5+m1*3.2,0.,1.)); vW=mvPosition.xyz; vWN=vec3(0.,1.,0.); }`).replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(vW,1.);'); f = f.replace('gCav*=mix(.62,1.,g);', ''); return [v, f]; } });
+    const im = this.mesh = new THREE.InstancedMesh(g, mat, n * n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3(); let k = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { p.set((i + R.r(.05, .95)) * 2 * half / n, 0, (j + R.r(.05, .95)) * 2 * half / n); q.setFromAxisAngle(up, R() * 6.283); const a = R.r(.8, 1.2); s.set(a, a, a); im.setMatrixAt(k++, m.compose(p, q, s)); } im.frustumCulled = false; im.receiveShadow = true; im.castShadow = false; im.renderOrder = 1; scene.add(im);
+  }
+}

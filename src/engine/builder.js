@@ -52,7 +52,7 @@ export function xf(x, y, z, ry = 0, s = 1, rx = 0, rz = 0) {
 }
 
 export class Builder {
-  constructor(cell = 60, atlas = null) { this.cell = cell; this.S = new Map(); this.m = ID; this.layer = 'big'; this.atlas = atlas; this.tris = 0; this.col = []; this.solid = null; this.mt = null; }
+  constructor(cell = 60, atlas = null) { this.cell = cell; this.S = new Map(); this.m = ID; this.layer = 'big'; this.atlas = atlas; this.tris = 0; this.col = []; this.solid = null; this.mt = null; this.kd = null; }
   mat(name, fn) { const o = this.mt; this.mt = MAT[name]; fn(this); this.mt = o; return this; }
   at(x, y, z, ry, s, fn, rx = 0, rz = 0) { const o = this.m; this.m = mul(o, xf(x, y, z, ry, s, rx, rz)); fn(this); this.m = o; return this; }
   on(layer, fn) { const o = this.layer; this.layer = layer; fn(this); this.layer = o; return this; }
@@ -63,7 +63,7 @@ export class Builder {
   }
   // raw: local points/normals -> store.  l = extra local matrix
   emit(P, N, I, col, o = {}, l = null, cx = 0, cy = 0, cz = 0, UV = null, kind = 'clay') {
-    let kd = o.kind || kind, mt = o.mat !== undefined ? MAT[o.mat] : null; if (GROUND[kd] !== undefined) { if (mt === null) mt = GROUND[kd]; kd = 'ground'; } if (mt === null) mt = (o.fx && o.fx[2] >= 180 && o.fx[0] >= 40) ? 20 : (typeof col === 'string' ? BYCOL[col] : undefined) ?? this.mt ?? 0;
+    let kd = o.kind || (kind === 'clay' && this.kd) || kind, mt = o.mat !== undefined ? MAT[o.mat] : null; if (GROUND[kd] !== undefined) { if (mt === null) mt = GROUND[kd]; kd = 'ground'; } if (mt === null) mt = (o.fx && o.fx[2] >= 180 && o.fx[0] >= 40) ? 20 : (typeof col === 'string' ? BYCOL[col] : undefined) ?? this.mt ?? 0;
     const s = this.store(kd, l ? l[9] : cx, l ? l[10] : cy, l ? l[11] : cz), m = l ? mul(this.m, l) : this.m, nv = P.length / 3; s.need(nv, I.length); this.tris += I.length / 3;
     const c = rgb(col), c2 = o.top ? rgb(o.top) : null, f = o.fx || F0, b = s.nv; let y0 = 1e9, y1 = -1e9; const g = o.g0 !== undefined || c2; if (g) for (let k = 1; k < P.length; k += 3) { if (P[k] < y0) y0 = P[k]; if (P[k] > y1) y1 = P[k]; }
     for (let k = 0; k < nv; k++) {
@@ -139,7 +139,7 @@ export class Builder {
   meshes(root, onMesh) {
     const L = []; for (const s of this.S.values()) { if (!s.nv) continue; const g = s.geometry(), m = new THREE.Mesh(g, M[s.kind] || M.clay); m.castShadow = s.layer !== 'flat' && s.kind !== 'water' && s.kind !== 'ground'; if (s.kind === 'plant') m.customDepthMaterial = M.plantDepth; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.layer = s.layer; onMesh && onMesh(m, s); root.add(m); L.push(m); } this.S.clear(); return L;
   }
-  one(mat = M.clayIn) { const L = [...this.S.values()].filter(s => s.nv); if (!L.length) return new THREE.Group(); if (L.length === 1) { const m = new THREE.Mesh(L[0].geometry(), L[0].kind === 'clay' ? mat : M[L[0].kind]); m.castShadow = m.receiveShadow = true; return m; } const g = new THREE.Group(); for (const s of L) { const m = new THREE.Mesh(s.geometry(), s.kind === 'clay' ? mat : M[s.kind]); m.castShadow = m.receiveShadow = true; g.add(m); } return g; }
+  one(mat = M.clayIn) { const L = [...this.S.values()].filter(s => s.nv); if (!L.length) return new THREE.Group(); if (L.length === 1) { const m = new THREE.Mesh(L[0].geometry(), L[0].kind === 'clay' ? mat : M[L[0].kind]); m.castShadow = m.receiveShadow = true; if (L[0].kind === 'plant') m.customDepthMaterial = M.plantDepth; return m; } const g = new THREE.Group(); for (const s of L) { const m = new THREE.Mesh(s.geometry(), s.kind === 'clay' ? mat : M[s.kind]); m.castShadow = m.receiveShadow = true; if (s.kind === 'plant') m.customDepthMaterial = M.plantDepth; g.add(m); } return g; }
 }
 export const mini = (fn, atlas, mat) => { const b = new Builder(0, atlas); fn(b); return b.one(mat); };
 export const F0 = [0, 0, 0, 0];

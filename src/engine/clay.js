@@ -100,7 +100,7 @@ const LIGHTS = () => { const c = THREE.ShaderChunk.lights_fragment_begin, i = c.
     if(receiveShadow) sh=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,1.,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);
    #endif
    gShadow=sh; directLight.color*=sh; RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
-   if(gLeaf>.5){ float th=pow(saturate(dot(-geometryViewDir,directLight.direction)),2.5)*.55+.34*saturate(.45-dot(geometryNormal,directLight.direction)); reflectedLight.directDiffuse+=directLight.color*sh*diffuseColor.rgb*vec3(1.15,1.25,.45)*th*.42; } }
+   if(gLeaf>.5){ float th=pow(saturate(dot(-geometryViewDir,directLight.direction)),2.5)*.7+.55*saturate(.55-dot(geometryNormal,directLight.direction)); reflectedLight.directDiffuse+=directLight.color*sh*diffuseColor.rgb*vec3(1.2,1.3,.42)*th*.46; reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.55,.62,.25)*.22*uSunC*max(0.,uSun.y+.25)*(1.-uNight); } }
 #endif
 ` + c.slice(j); };
 
@@ -121,7 +121,7 @@ export function patch(mat, opts = {}) {
        ${opts.plant ? 'vLU=uv;' : 'vLU=vec2(0.);'}`); else v = v.replace('#include <color_vertex>', 'vMat=99.; vLU=vec2(0.);');
     v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vWN=mat3(modelMatrix)*objectNormal;');
     f = f.replace('#include <common>', '#include <common>\n' + FHEAD).replace('#include <lights_fragment_begin>', LIGHTS());
-    f = f.replace('#include <color_fragment>', `${plain ? '#include <color_fragment>' : `${opts.plant ? `diffuseColor.rgb*=vColor.rgb; if(vMat>20.5&&vMat<21.5){ vec4 t=texture2D(tLeaf,vLU); vec2 dx=dFdx(vLU)*2048.,dy=dFdy(vLU)*2048.; float mip=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))); float al=t.a*(1.+mip*.28); al=(al-.42)/max(fwidth(al),.0001)+.5; if(al<.5) discard; diffuseColor.rgb*=t.rgb; }` : opts.sign ? '#include <color_fragment>' : 'diffuseColor.rgb*=vColor.rgb;'}`}
+    f = f.replace('#include <color_fragment>', `${plain ? '#include <color_fragment>' : `${opts.plant ? `diffuseColor.rgb*=vColor.rgb; if(vMat>20.5&&vMat<21.5){ vec4 t=texture2D(tLeaf,vLU); vec2 dx=dFdx(vLU)*2048.,dy=dFdy(vLU)*2048.; float mip=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))); float al=t.a*(1.+mip*.28); al=(al-.42)/max(fwidth(al),.0001)+.5; if(al<.5) discard; if(vFx.z>.5) diffuseColor.rgb=mix(vec3(1.),diffuseColor.rgb,smoothstep(.10,.35,min(t.r,min(t.g,t.b)))); diffuseColor.rgb*=t.rgb; }` : opts.sign ? '#include <color_fragment>' : 'diffuseColor.rgb*=vColor.rgb;'}`}
       ${opts.see === false ? '' : `{ // things between the camera and the hero turn see-through
         vec3 d=uHero-uCam; float L=length(d); vec3 dn=d/max(L,.001); float t=dot(vW-uCam,dn);
         float r=length(vW-uCam-dn*t); float near=1.-smoothstep(.6,1.0,length(vW-uCam));
