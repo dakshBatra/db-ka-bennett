@@ -92,7 +92,7 @@ export class Folk {
     const p = new THREE.InstancedBufferAttribute(new Float32Array(this.max), 1); p.setUsage(THREE.DynamicDrawUsage); g.setAttribute('pid', p); g.instanceCount = 0; const m = new THREE.Mesh(g, this.mat); m.customDepthMaterial = this.dep; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.visible = false; this.scene.add(m); return this.M[k] = { m, g, p, n: 0 };
   }
   // q: { x,y,z,ry,s,w, sex, parts:['m_tee','h_m_short',...], pal:{skin,top,bot,shoe,hair,acc}, par:[pattern,beard,seed,kind], clip, t, clip2, k2 }
-  add(q) { if (this.L.length >= this.max) return null; q.id = this.L.length; q.clip ||= 'idle'; q.t ??= Math.random(); q.s ||= 1; q.w ||= 1; this.L.push(q); this.paint(q); return q; }
+  add(q) { if (this.L.length >= this.max) return null; q.parts = q.parts.filter(k => this.D.H.mesh[k + '0'] || this.D.H.mesh[k]); q.id = this.L.length; q.clip ||= 'idle'; q.t ??= Math.random(); q.s ||= 1; q.w ||= 1; this.L.push(q); this.paint(q); return q; }
   paint(q) { const o = q.id * W * 4 + 57 * 4, c = new THREE.Color(); [q.pal.skin, q.pal.top, q.pal.bot, q.pal.shoe, q.pal.hair, q.pal.acc || '#444'].forEach((h, i) => { c.set(h); this.buf.set([c.r, c.g, c.b, i ? 1 : this.D.H.zm[q.sex]], o + i * 4); }); this.buf.set(q.par, o + 24); }
   update(dt, cam, low) {
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const k in this.M) this.M[k].n = 0; const C = cam.position, near = low ? 7 : 13, far = low ? 85 : 150; let any = 0;
