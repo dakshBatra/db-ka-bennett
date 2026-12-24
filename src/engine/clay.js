@@ -162,8 +162,8 @@ export function makeMaterials(signTex) {
     key: 'water', see: false, mat: '99.', extra: (v, f) => [v, f.replace('vec3 normal=gN;', `vec3 normal=gN; 
       { vec2 p=vW.xz; float a=uTime, wd=length(vW-uCam); vec2 e=vec2(0.); for(int i=0;i<5;i++){ float fi=float(i); vec2 d=vec2(cos(fi*2.4+.3),sin(fi*2.4+.3)); float k=1.1+fi*1.35; float ph=dot(p,d)*k+a*(.7+.35*fi)+sin(dot(p,d.yx)*.7+a*.3); e+=d*cos(ph)*k*(.020/(1.+fi*.9))*exp(-wd*k*.018); } vec2 r=(texture(tN,vec3(p*.21+a*.021,10.)).rg-.5)*.13+(texture(tN,vec3(p*.33-a*.017,10.)).rg-.5)*.10; e+=r;
         vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), V=normalize(vViewPosition); normal=normalize((viewMatrix*vec4(normalize(vec3(-e.x,1.,-e.y)),0.)).xyz);
-        vec3 rf=reflect(-V,normal); float ry=dot(rf,up); gBank=ry; if(ry<.05){ rf=normalize(rf+up*(.05-ry)); normal=normalize(V+rf); } }`)
+        vec3 rf=reflect(-V,normal); float ry=dot(rf,up); gBank=ry; if(ry<.17){ rf=normalize(rf+up*(.17-ry)); normal=normalize(V+rf); } }`)
       .replace('float roughnessFactor=gRough;', 'float roughnessFactor=.05;').replace('float metalnessFactor=gMetal;', 'float metalnessFactor=.0; diffuseColor.rgb*=.55;')
-      .replace('#include <opaque_fragment>', `{ float fr=.03+.97*pow(1.-saturate(dot(normal,normalize(vViewPosition))),5.); diffuseColor.a=mix(.86,1.,fr); float hi=vW.x<0.?.20:.045; float tr=1.-smoothstep(hi*.35,hi,gBank+.05*(texture(tA,vec3(vW.xz*.05,10.)).a-.35)*(vW.x<0.?1.:0.)); vec3 bank=vec3(.040,.058,.028)*(uSkyA*1.4+uSunC*max(0.,uSun.y)*1.6)*(1.-uNight*.85); outgoingLight=mix(outgoingLight,bank+outgoingLight*.18,tr*min(1.,fr*2.2+.12)); }\n#include <opaque_fragment>`)] });
+      .replace('#include <opaque_fragment>', `{ float fr=.03+.97*pow(1.-saturate(dot(normal,normalize(vViewPosition))),5.); diffuseColor.a=mix(.86,1.,fr); float hi=vW.x<0.?.20:.045; float tr=1.-smoothstep(-hi*.1,hi*1.7,gBank+.03*(texture(tA,vec3(vW.xz*.05,10.)).a-.35)*(vW.x<0.?1.:0.)); vec3 bank=vec3(.046,.055,.036)*(uSkyA*1.4+uSunC*max(0.,uSun.y)*1.6)*(1.-uNight*.85); outgoingLight=mix(outgoingLight,bank+outgoingLight*.18,tr*min(1.,fr*2.2+.12)); }\n#include <opaque_fragment>`)] });
   return M;
 }
