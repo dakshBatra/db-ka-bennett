@@ -79,7 +79,7 @@ const SURF = (o) => `
         if(id==15){ rel=mix(rel,a2/uMean[15],.35); vec3 so,sg; float sh; lay(10,p,ln,uMP[10].x,so,sg,sh); float bare=smoothstep(.10,.26,m1+m2*.9+(h-.27)*-.35); rel*=mix(vec3(1.),vec3(1.22,1.10,.78),clamp(.5+m1*3.2+m2*2.,0.,1.)); diffuseColor.rgb*=mix(rel,vec3(1.),0.); diffuseColor.rgb=mix(diffuseColor.rgb,so*.78,bare*.75); g=mix(g,sg,bare); rel=vec3(1.); }
         else rel*=1.+m1*.42+m2*.30; }` : ''}
       ${o.world === false ? '' : `if(id==1||id==2){ float w=texture(tA,vec3((abs(ln.x)>.5?vW.z:vW.x)*.11,vW.y*.017,10.)).a; float foot=smoothstep(1.1,.0,vW.y+w*1.2-.35); rel*=mix(vec3(1.),vec3(.66,.60,.50),foot*.55); rel*=1.-.14*smoothstep(.36,.62,w)*step(abs(ln.y),.5); }`}
-      diffuseColor.rgb*=rel; gRough=mp.y; gMetal=mp.w; float k=mp.z*1.9; g-=ln*dot(g,ln); vec3 nn=normalize(ln-g*k); gN=normalize(vR0*nn.x+vR1*nn.y+vR2*nn.z); gCav=mix(1.,clamp(.55+h*.9,0.,1.),min(1.,mp.z*.7)); 
+      diffuseColor.rgb*=rel; gRough=mp.y; gMetal=mp.w; float k=mp.z*1.9*(1.-.88*smoothstep(.3,.65,vFx.z)); g-=ln*dot(g,ln); vec3 nn=normalize(ln-g*k); gN=normalize(vR0*nn.x+vR1*nn.y+vR2*nn.z); gCav=mix(1.,clamp(.55+h*.9,0.,1.),min(1.,mp.z*.7)); 
       gRough=mix(gRough,.14,vFx.z); if(id==0&&vFx.z>.3) gMetal=0.; }
     else if(id==20){ vec3 v=normalize(vW-uCam); float lit; vec3 wn=normalize(vWN); vec3 tint=diffuseColor.rgb; float ro=floor(vFx.w*255.+.5); vec3 rc=vec3(.05); lit=0.; 
       #ifndef NOROOM
