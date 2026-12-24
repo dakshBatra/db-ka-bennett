@@ -174,10 +174,10 @@ function roundT(n) { // directions D and corner signs S of a box with really rou
 
 // ---- one big picture that holds every sign -----------------------------------------------
 export class Atlas {
-  constructor(w = 2048, h = 4096) { this.w = w; this.h = h; this.cv = document.createElement('canvas'); this.cv.width = w; this.cv.height = h; this.g = this.cv.getContext('2d'); this.x = 2; this.y = 2; this.row = 0; this.key = new Map(); this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8; this.tex.generateMipmaps = true; }
+  constructor(w = 4096, h = 4096, k = 1) { this.k = k; this.w = w; this.h = h; this.cv = document.createElement('canvas'); this.cv.width = w; this.cv.height = h; this.g = this.cv.getContext('2d'); this.x = 2; this.y = 2; this.row = 0; this.key = new Map(); this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8; this.tex.generateMipmaps = true; }
   draw(key, pw, ph, fn) {
-    if (this.key.has(key)) return this.key.get(key); if (this.x + pw + 4 > this.w) { this.x = 2; this.y += this.row + 6; this.row = 0; } if (this.y + ph + 4 > this.h) { console.warn('sign atlas is full', key); return null; }
-    const g = this.g; g.save(); g.translate(this.x, this.y); g.beginPath(); g.rect(-1, -1, pw + 2, ph + 2); g.clip(); fn(g, pw, ph); g.restore(); const r = [(this.x + .5) / this.w, 1 - (this.y + ph - .5) / this.h, (this.x + pw - .5) / this.w, 1 - (this.y + .5) / this.h]; this.x += pw + 6; this.row = Math.max(this.row, ph); this.key.set(key, r); this.tex.needsUpdate = true; return r;
+    if (this.key.has(key)) return this.key.get(key); const k = this.k, W0 = pw, H0 = ph; pw = Math.ceil(pw * k); ph = Math.ceil(ph * k); if (this.x + pw + 4 > this.w) { this.x = 2; this.y += this.row + 6; this.row = 0; } if (this.y + ph + 4 > this.h) { console.warn('sign atlas is full', key); return null; }
+    const g = this.g; g.save(); g.translate(this.x, this.y); g.beginPath(); g.rect(-1, -1, pw + 2, ph + 2); g.clip(); g.scale(pw / W0, ph / H0); fn(g, W0, H0); g.restore(); const r = [(this.x + .5) / this.w, 1 - (this.y + ph - .5) / this.h, (this.x + pw - .5) / this.w, 1 - (this.y + .5) / this.h]; this.x += pw + 6; this.row = Math.max(this.row, ph); this.key.set(key, r); this.tex.needsUpdate = true; return r;
   }
   // rounded board with one or two lines of words
   board(text, o = {}) {
