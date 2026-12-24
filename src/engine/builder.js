@@ -1,6 +1,9 @@
 // Collects thousands of small soft shapes and melts them into a few meshes, cell by cell.
 import * as THREE from 'three';
-import { M } from './clay.js';
+import { M } from './clay.js'; import { MAT } from './surf.js';
+// what a thing is made of, told by its colour when nobody says it
+const BYCOL = { '#c98d5a': 7, '#8d5a3a': 7, '#d8935b': 7, '#e0a06a': 7, '#a8754f': 9, '#b9bcc6': 8, '#a9714a': 10 };
+const GROUND = { g_grass: 15, g_slab: 5, g_brick: 4, g_tile: 12, g_yard: 13, g_road: 6, g_court: 0 };
 
 const hexCache = new Map();
 export function rgb(h) {                                    // '#rrggbb' or [r,g,b] 0..255 -> [r,g,b]
@@ -49,24 +52,26 @@ export function xf(x, y, z, ry = 0, s = 1, rx = 0, rz = 0) {
 }
 
 export class Builder {
-  constructor(cell = 60, atlas = null) { this.cell = cell; this.S = new Map(); this.m = ID; this.layer = 'big'; this.atlas = atlas; this.tris = 0; this.col = []; this.solid = null; }
+  constructor(cell = 60, atlas = null) { this.cell = cell; this.S = new Map(); this.m = ID; this.layer = 'big'; this.atlas = atlas; this.tris = 0; this.col = []; this.solid = null; this.mt = null; }
+  mat(name, fn) { const o = this.mt; this.mt = MAT[name]; fn(this); this.mt = o; return this; }
   at(x, y, z, ry, s, fn, rx = 0, rz = 0) { const o = this.m; this.m = mul(o, xf(x, y, z, ry, s, rx, rz)); fn(this); this.m = o; return this; }
   on(layer, fn) { const o = this.layer; this.layer = layer; fn(this); this.layer = o; return this; }
   world(x, y, z) { const m = this.m; return [m[0] * x + m[3] * y + m[6] * z + m[9], m[1] * x + m[4] * y + m[7] * z + m[10], m[2] * x + m[5] * y + m[8] * z + m[11]]; }
   store(kind, x, y, z) {
     const w = this.world(x, y, z), c = this.cell * (this.layer === 'fine' ? .5 : 1), k = this.layer + '|' + kind + '|' + (this.cell ? Math.floor(w[0] / c) + ',' + Math.floor(w[2] / c) : 0);
-    let s = this.S.get(k); if (!s) { s = new Store(kind === 'sign' || kind[0] === 'g' && kind[1] === '_'); s.kind = kind; s.layer = this.layer; this.S.set(k, s); } return s;
+    let s = this.S.get(k); if (!s) { s = new Store(kind === 'sign' || kind === 'plant'); s.kind = kind; s.layer = this.layer; this.S.set(k, s); } return s;
   }
   // raw: local points/normals -> store.  l = extra local matrix
   emit(P, N, I, col, o = {}, l = null, cx = 0, cy = 0, cz = 0, UV = null, kind = 'clay') {
-    const s = this.store(o.kind || kind, l ? l[9] : cx, l ? l[10] : cy, l ? l[11] : cz), m = l ? mul(this.m, l) : this.m, nv = P.length / 3; s.need(nv, I.length); this.tris += I.length / 3;
+    let kd = o.kind || kind, mt = o.mat !== undefined ? MAT[o.mat] : null; if (GROUND[kd] !== undefined) { if (mt === null) mt = GROUND[kd]; kd = 'ground'; } if (mt === null) mt = (o.fx && o.fx[2] >= 180 && o.fx[0] >= 40) ? 20 : (typeof col === 'string' ? BYCOL[col] : undefined) ?? this.mt ?? 0;
+    const s = this.store(kd, l ? l[9] : cx, l ? l[10] : cy, l ? l[11] : cz), m = l ? mul(this.m, l) : this.m, nv = P.length / 3; s.need(nv, I.length); this.tris += I.length / 3;
     const c = rgb(col), c2 = o.top ? rgb(o.top) : null, f = o.fx || F0, b = s.nv; let y0 = 1e9, y1 = -1e9; const g = o.g0 !== undefined || c2; if (g) for (let k = 1; k < P.length; k += 3) { if (P[k] < y0) y0 = P[k]; if (P[k] > y1) y1 = P[k]; }
     for (let k = 0; k < nv; k++) {
       const x = P[k * 3], y = P[k * 3 + 1], z = P[k * 3 + 2], j = b + k; s.p[j * 3] = m[0] * x + m[3] * y + m[6] * z + m[9]; s.p[j * 3 + 1] = m[1] * x + m[4] * y + m[7] * z + m[10]; s.p[j * 3 + 2] = m[2] * x + m[5] * y + m[8] * z + m[11];
       const a = N[k * 3], d = N[k * 3 + 1], e = N[k * 3 + 2]; let nx = m[0] * a + m[3] * d + m[6] * e, ny = m[1] * a + m[4] * d + m[7] * e, nz = m[2] * a + m[5] * d + m[8] * e; let hl = Math.hypot(nx, ny, nz); if (!(hl > 1e-6)) { nx = 0; ny = 1; nz = 0; hl = 1; } const q = 127 / hl; s.n[j * 4] = nx * q; s.n[j * 4 + 1] = ny * q; s.n[j * 4 + 2] = nz * q;
       let r = c[0], gg = c[1], bb = c[2]; if (g) { const t = (y - y0) / (y1 - y0 || 1); if (c2) { r += (c2[0] - r) * t; gg += (c2[1] - gg) * t; bb += (c2[2] - bb) * t; } if (o.g0 !== undefined) { const w = o.g0 + (1 - o.g0) * t; r *= w; gg *= w; bb *= w; } }
-      s.c[j * 4] = r; s.c[j * 4 + 1] = gg; s.c[j * 4 + 2] = bb; s.c[j * 4 + 3] = 255; s.f[j * 4] = f[0]; s.f[j * 4 + 1] = o.sway ? o.sway(x, y, z) * 255 : f[1]; s.f[j * 4 + 2] = f[2]; s.f[j * 4 + 3] = f[3];
-      if (UV) { s.uv[j * 2] = UV[k * 2]; s.uv[j * 2 + 1] = UV[k * 2 + 1]; }
+      s.c[j * 4] = r; s.c[j * 4 + 1] = gg; s.c[j * 4 + 2] = bb; s.c[j * 4 + 3] = mt; s.f[j * 4] = f[0]; s.f[j * 4 + 1] = o.sway ? o.sway(x, y, z) * 255 : f[1]; s.f[j * 4 + 2] = f[2]; s.f[j * 4 + 3] = f[3];
+      if (UV && s.uv) { s.uv[j * 2] = UV[k * 2]; s.uv[j * 2 + 1] = UV[k * 2 + 1]; }
     }
     for (let k = 0; k < I.length; k++) s.i[s.ni + k] = b + I[k]; s.nv += nv; s.ni += I.length; return this;
   }
@@ -132,7 +137,7 @@ export class Builder {
     return this.emit(P, N, [0, 1, 2, 0, 2, 3], o.tint || '#ffffff', { fx: o.glow ? [Math.round(o.glow * 60), 0, 0, 0] : F0 }, xf(x, y, z, o.ry || 0, 1, o.rx || 0, o.rz || 0), 0, 0, 0, u, 'sign');
   }
   meshes(root, onMesh) {
-    const L = []; for (const s of this.S.values()) { if (!s.nv) continue; const g = s.geometry(), m = new THREE.Mesh(g, M[s.kind] || M.clay); m.castShadow = s.layer !== 'flat' && s.kind !== 'water'; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.layer = s.layer; onMesh && onMesh(m, s); root.add(m); L.push(m); } this.S.clear(); return L;
+    const L = []; for (const s of this.S.values()) { if (!s.nv) continue; const g = s.geometry(), m = new THREE.Mesh(g, M[s.kind] || M.clay); m.castShadow = s.layer !== 'flat' && s.kind !== 'water' && s.kind !== 'ground'; if (s.kind === 'plant') m.customDepthMaterial = M.plantDepth; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.layer = s.layer; onMesh && onMesh(m, s); root.add(m); L.push(m); } this.S.clear(); return L;
   }
   one(mat = M.clayIn) { const L = [...this.S.values()].filter(s => s.nv); if (!L.length) return new THREE.Group(); if (L.length === 1) { const m = new THREE.Mesh(L[0].geometry(), L[0].kind === 'clay' ? mat : M[L[0].kind]); m.castShadow = m.receiveShadow = true; return m; } const g = new THREE.Group(); for (const s of L) { const m = new THREE.Mesh(s.geometry(), s.kind === 'clay' ? mat : M[s.kind]); m.castShadow = m.receiveShadow = true; g.add(m); } return g; }
 }

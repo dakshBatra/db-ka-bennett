@@ -1,0 +1,65 @@
+# Makes the repeating surface pictures of the realistic campus: every pixel is computed here, nothing is downloaded.
+# python textures.py OUT_DIR [size]   -> <name>_c.png (colour) and <name>_h.png (height)
+import sys, os, numpy as np
+from PIL import Image
+from scipy.spatial import cKDTree
+from scipy.ndimage import gaussian_filter, map_coordinates
+OUT = sys.argv[1]; N = int(sys.argv[2]) if len(sys.argv) > 2 else 1024; os.makedirs(OUT, exist_ok=True)
+fx = np.fft.fftfreq(N) * N; KX, KY = np.meshgrid(fx, fx); yy, xx = np.meshgrid(np.arange(N) / N, np.arange(N) / N, indexing='ij')
+def norm(a): a = a - a.min(); return a / (a.max() + 1e-9)
+def noise(seed, beta=1.8, lo=1, hi=400, ax=1, ay=1):           # endless cloudy noise, 0 mean, 1 deviation
+    r = np.random.default_rng(seed); k = np.sqrt((KX * ax) ** 2 + (KY * ay) ** 2); k[0, 0] = 1; a = np.where((k >= lo) & (k <= hi), k ** (-beta / 2 - .5), 0); f = np.fft.fft2(r.standard_normal((N, N))) * a; n = np.real(np.fft.ifft2(f)); return n / (n.std() + 1e-9)
+def blur(a, s): return gaussian_filter(a, s * N / 1024, mode='wrap')
+def warp(a, dx, dy): return map_coordinates(a, [(yy + dy) * N, (xx + dx) * N], order=1, mode='wrap')
+def vor(seed, cnt, k=2, jit=None):                             # nearest points on an endless sheet: distances (in cell sizes) and which
+    r = np.random.default_rng(seed)
+    if jit is None: p = r.random((cnt, 2))
+    else: m = int(round(cnt ** .5)); g = np.stack(np.meshgrid(np.arange(m), np.arange(m)), -1).reshape(-1, 2); p = ((g + .5 + (r.random((m * m, 2)) - .5) * jit) / m) % 1; cnt = m * m
+    d, i = cKDTree(p, boxsize=1).query(np.stack([xx.ravel(), yy.ravel()], -1), k=k); s = cnt ** .5; return [d[:, j].reshape(N, N) * s for j in range(k)] + [i[:, 0].reshape(N, N), p]
+def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def mix(a, b, t): return a + (b - a) * (t[..., None] if np.ndim(t) == 2 and np.ndim(a) != 2 else t)
+def col(*c): return np.array(c, float) / 255
+def flat(c): return np.ones((N, N, 3)) * np.asarray(c)
+def rnd(seed, ids, n=4096): return np.random.default_rng(seed).random(n)[ids % n]
+def save(name, c, h):
+    c = np.clip(c, 0, 1); c = c + (np.random.default_rng(1).random(c.shape) - .5) / 255; Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{OUT}/{name}_c.png'); h = np.clip(h, 0, 1); Image.fromarray((h * 255 + .5).astype(np.uint8)).save(f'{OUT}/{name}_h.png'); print(name, (c.reshape(-1, 3).mean(0) * 255).round(), 'h', h.mean().round(2), h.std().round(3), flush=True)
+def cracks(seed, cnt, w, keep):                                 # thin wandering lines
+    d1, d2, i, p = vor(seed, cnt); a = noise(seed + 1, 2, 2, 60) * .012; b = noise(seed + 2, 2, 2, 60) * .012; e = warp(d2 - d1, a, b); return (1 - ss(0, w, e)) * ss(keep, keep + .5, noise(seed + 3, 2.4, 1, 8))
+
+def paint():
+    h = .5 + .06 * noise(1, .6, 40, 300) + .05 * noise(2, 2, 3, 40); c = flat(col(200, 200, 200)) * (1 + .012 * noise(3, 1.5, 2, 200))[..., None]; s = ss(2.3, 3.2, noise(4, .5, 60, 300)); save('paint', c * (1 - .12 * s)[..., None], h)
+def plaster():                                                  # sand-finished render with many coats of outdoor paint
+    g = noise(11, .1, 90, 420); m = noise(12, 1.6, 6, 90); w = noise(13, 2.2, 1, 12); h = .5 + .085 * g + .06 * m; pit = ss(2.2, 3.0, noise(14, .3, 70, 300)); h -= pit * .22; hair = cracks(15, 14, .035, 1.0)
+    st = noise(16, 1.8, 1, 200, .06, 1); c = flat(col(224, 221, 213)) * (1 + .018 * w + .012 * m + .012 * g)[..., None]; c = mix(c, c * col(222, 212, 194), np.clip(.10 + .16 * st, 0, .6)); c *= (1 - .10 * pit - .14 * hair)[..., None]; save('plaster', c, h - hair * .12)
+def concrete():
+    w = noise(21, 2.4, 1, 20); m = noise(22, 1.7, 8, 160); g = noise(23, .2, 100, 440); d1, d2, i, p = vor(24, 900); pores = (1 - ss(.03, .16, d1)) * (rnd(25, i) > .55); h = .55 + .035 * m + .04 * g - pores * .35; c = flat(col(170, 166, 157)) * (1 + .05 * w + .04 * m + .02 * g)[..., None]; st = ss(.6, 2.2, noise(26, 2.4, 1, 30, .25, 1)); c = mix(c, c * col(205, 196, 180), st * .7); c *= (1 - pores * .35)[..., None]; k = cracks(27, 5, .012, .6); save('concrete', c * (1 - k * .45)[..., None], h - k * .3)
+def blocks(rows, cols, off, gap, bev, seed, cols_, dust, name, hv=.05, tilt=.05, chip=.5):   # rows of laid stones, each a little different
+    r = np.random.default_rng(seed); u = xx * cols; v = yy * rows; ax = noise(seed + 1, 1.4, 8, 200) * .0011 * chip; ay = noise(seed + 2, 1.4, 8, 200) * .0011 * chip; j = np.floor((yy + ay) * rows).astype(int) % rows; uu = (xx + ax) * cols + (j % 2) * off; i = np.floor(uu).astype(int) % cols; fu = uu % 1; fv = ((yy + ay) * rows) % 1; W = 1 / cols; H = 1 / rows; dx = np.minimum(fu, 1 - fu) * W; dy = np.minimum(fv, 1 - fv) * H; rad = bev * 1.4; qx = np.maximum(rad - dx, 0); qy = np.maximum(rad - dy, 0); d = np.where((dx < rad) & (dy < rad), rad - np.hypot(qx, qy), np.minimum(dx, dy)); d = d + noise(seed + 3, 1.2, 30, 300) * .0009 * chip
+    ID = j * cols + i; b = ss(gap * .5, gap * .5 + bev, d); h = .30 + b * (.42 + hv * (rnd(seed + 4, ID) - .5) * 2 + tilt * ((fu - .5) * (rnd(seed + 5, ID) - .5) + (fv - .5) * (rnd(seed + 6, ID) - .5)) * 2); g = noise(seed + 7, .3, 80, 440); m = noise(seed + 8, 1.6, 6, 120); h += b * (.03 * g + .02 * m); P = np.array(cols_, float) / 255; pick = (rnd(seed + 9, ID) * len(P)).astype(int); c = P[pick] * (1 + .10 * (rnd(seed + 10, ID) - .5) + .035 * g + .035 * m)[..., None]
+    pits = ss(1.9, 2.8, noise(seed + 11, .4, 60, 300)) * b; c *= (1 - .22 * pits)[..., None]; h -= pits * .08; joint = col(*dust) * (1 + .12 * noise(seed + 12, .3, 60, 400))[..., None]; h += (1 - b) * (.05 * noise(seed + 13, .5, 40, 400) + .02); c = mix(joint, c, ss(.15, .75, b)); w = noise(seed + 14, 2.4, 1, 14); c *= (1 + .045 * w)[..., None]; st = ss(1.0, 2.6, noise(seed + 15, 1.8, 2, 60)); c *= (1 - .22 * st)[..., None]; edge = np.exp(-((d - gap * .9) / (bev * 1.6)) ** 2) * .16; c *= (1 - edge)[..., None]; save(name, c, h)
+def asphalt():
+    d1, d2, i, p = vor(41, 15000); e1, e2, j, q = vor(42, 60000); s1 = 1 - ss(.0, .62, d1); a = rnd(43, i, 20000); s2 = 1 - ss(0, .6, e1); b = rnd(44, j, 60000); m = noise(45, 1.8, 3, 60); w = noise(46, 2.6, 1, 8); up = ss(.30, .75, a); h = .35 + .33 * s1 * up + .14 * s2 + .05 * m; T = np.array([(118, 116, 112), (134, 130, 124), (104, 104, 104), (150, 144, 134), (92, 94, 98)], float) / 255; c1 = T[(a * 97 % 1 * len(T)).astype(int)]; tar = col(84, 84, 85) * (1 + .10 * (b - .5))[..., None]; c = mix(tar, c1 * (.86 + .28 * b)[..., None], ss(.18, .6, s1 * up)); c *= (1 + .05 * w + .035 * m)[..., None]; k = cracks(47, 6, .010, .7) + cracks(48, 26, .02, 1.6) * .7; c *= (1 - .5 * np.clip(k, 0, 1))[..., None]; sand = ss(.9, 2.6, noise(49, 1.6, 2, 80)); c = mix(c, col(150, 138, 118) * (1 + .1 * (b - .5))[..., None], sand * .30); save('asphalt', c, h - np.clip(k, 0, 1) * .25)
+def wood():                                                     # five sawn boards
+    n = 6; j = np.floor(yy * n).astype(int); fv = yy * n % 1; sh = rnd(51, j); y2 = (yy + sh) % 1; g = noise(52, 1.3, 4, 420, 1, .10); ring = noise(53, 2.0, 2, 40, 1, .08); x0 = (rnd(54, j) * 1.0); G = np.zeros((N, N)); RR = np.zeros((N, N))
+    for q in range(n): m = j == q; s = int(rnd(55, np.array([q]))[0] * N); G[m] = np.roll(np.roll(g, s, 0), s * 3, 1)[m]; RR[m] = np.roll(np.roll(ring, s * 2, 0), s, 1)[m]
+    lines = .5 + .5 * np.sin(RR * 9 + G * .6); c = mix(flat(col(150, 108, 70)), flat(col(112, 74, 44)), .55 * lines + .10 * G + .15); c *= (1 + .16 * (rnd(56, j) - .5) + .04 * G)[..., None]; edge = np.minimum(fv, 1 - fv) / n; gap = ss(.0012, .006, edge); end = np.minimum((xx - x0) % 1, 1 - (xx - x0) % 1); gap = np.minimum(gap, ss(.0010, .004, end)); c *= (.35 + .65 * gap)[..., None]; h = (.45 + .06 * G + .08 * lines) * (.25 + .75 * gap) + .1; save('wood', c, h)
+def metal():
+    g = noise(61, .5, 20, 440, .05, 1); w = noise(62, 2.2, 1, 20); sc = ss(2.4, 3.2, noise(63, .8, 30, 400, 1, .05)) + ss(2.4, 3.2, noise(64, .8, 30, 400, .05, 1)); sp = ss(2.1, 3, noise(65, 1.2, 10, 200)); c = flat(col(190, 192, 195)) * (1 + .025 * g + .03 * w)[..., None]; c = mix(c, flat(col(128, 104, 84)), np.clip(sp, 0, 1) * .35); c *= (1 - .10 * np.clip(sc, 0, 1))[..., None]; save('metal', c, .5 + .03 * g + .03 * w - .06 * np.clip(sc, 0, 1))
+def bark():                                                     # long furrows between corky ridges
+    w = noise(71, 2, 2, 30) * .015; a = warp(noise(72, 1.5, 3, 60, .22, 1), w, w * .3); b = warp(noise(73, 1.4, 5, 120, .30, 1), w, w); c_ = noise(78, 1.6, 4, 90, 1, .5); f1 = ss(0, .75, np.abs(a)); f2 = ss(0, .55, np.abs(b)); cr = ss(0, .22, np.abs(c_)); g = noise(74, 1.0, 20, 420, .5, 1); f = noise(75, 1.6, 4, 100, .4, 1); h = .10 + .62 * f1 * (.55 + .45 * f2) * (.8 + .2 * cr) + .06 * g + .04 * f
+    c = mix(flat(col(58, 48, 40)), flat(col(134, 119, 102)), np.clip(f1 * .55 + f2 * .35 * f1 + .08 * g, 0, 1)); c *= (1 + .06 * f + .05 * noise(76, 2.2, 1, 12))[..., None]; li = ss(1.2, 2.6, noise(77, 1.6, 4, 90)); c = mix(c, flat(col(140, 146, 122)), li * .40 * f1); save('bark', c, h)
+def soil():
+    m = noise(81, 1.9, 2, 200); g = noise(82, .5, 60, 440); w = noise(83, 2.6, 1, 8); d1, d2, i, p = vor(84, 5200); a = rnd(85, i, 9000); r = .18 + .42 * a; st = np.where(a > .72, np.sqrt(np.clip(1 - (d1 / r) ** 2, 0, 1)), 0); e1, e2, j, q = vor(86, 24000); b = rnd(87, j, 30000); s2 = np.where(b > .5, np.sqrt(np.clip(1 - (e1 / (.2 + .4 * b)) ** 2, 0, 1)), 0); h = .32 + .07 * m + .04 * g + .34 * st + .14 * s2; c = flat(col(140, 114, 84)) * (1 + .07 * w + .07 * m + .05 * g)[..., None]; T = np.array([(158, 146, 128), (126, 112, 96), (176, 160, 136), (112, 100, 88)], float) / 255; c = mix(c, T[(a * 57 % 1 * 4).astype(int)], (st > .05) * .8); c = mix(c, T[(b * 91 % 1 * 4).astype(int)] * .95, (s2 > .05) * .5); save('soil', c, h)
+def fabric():
+    k = 72; u = np.sin(xx * k * np.pi * 2); v = np.sin(yy * k * np.pi * 2); ch = (np.floor(xx * k * 2) + np.floor(yy * k * 2)) % 2; w = np.where(ch > 0, np.abs(u), np.abs(v)); m = noise(91, 1.8, 2, 60); g = noise(92, .4, 60, 440); h = .25 + .45 * w + .05 * m + .05 * g; c = flat(col(205, 203, 200)) * (.80 + .22 * w + .03 * m + .03 * g)[..., None]; save('fabric', c, h)
+def tile():                                                     # speckled terrazzo tiles
+    n = 4; fu = xx * n % 1; fv = yy * n % 1; ID = np.floor(yy * n).astype(int) * n + np.floor(xx * n).astype(int); d = np.minimum(np.minimum(fu, 1 - fu), np.minimum(fv, 1 - fv)) / n; b = ss(.0012, .0036, d); d1, d2, i, p = vor(101, 9000); a = rnd(102, i, 9000); chip = ss(.35, .25, d1 / (.4 + a)) * (a > .35); T = np.array([(120, 112, 104), (196, 186, 170), (160, 128, 104), (232, 226, 214)], float) / 255; c = flat(col(206, 199, 186)) * (1 + .02 * noise(103, 2, 2, 60) + .06 * (rnd(104, ID) - .5))[..., None]; c = mix(c, T[(a * 77 % 1 * 4).astype(int)], chip * .75); c = mix(flat(col(140, 132, 120)), c, b); save('tile', c, .3 + .45 * b + .008 * noise(105, .5, 40, 300) + .03 * b * (rnd(106, ID) - .5))
+def yard():                                                     # broom-finished concrete bays with saw-cut joints
+    n = 2; fu = xx * n % 1; fv = yy * n % 1; ID = np.floor(yy * n).astype(int) * n + np.floor(xx * n).astype(int); d = np.minimum(np.minimum(fu, 1 - fu), np.minimum(fv, 1 - fv)) / n; b = ss(.0006, .0024, d); br = noise(111, .4, 30, 440, .03, 1); w = noise(112, 2.3, 1, 16); m = noise(113, 1.6, 6, 120); g = noise(114, .2, 100, 440); st = ss(.8, 2.4, noise(115, 1.9, 1, 50)); c = flat(col(178, 173, 162)) * (1 + .05 * w + .025 * m + .02 * br + .02 * g + .08 * (rnd(116, ID) - .5))[..., None]; c *= (1 - .20 * st)[..., None]; k = cracks(117, 7, .008, .8); c = mix(flat(col(70, 66, 60)), c, b); c *= (1 - .4 * k)[..., None]; save('yard', c, .15 + b * (.45 + .05 * br + .03 * g + .02 * m) - k * .15)
+def roof():                                                     # ribbed sheet
+    k = 10; u = xx * k % 1; rib = ss(.0, .10, u) * ss(.42, .32, u); w = noise(121, 2.2, 1, 20, 1, .3); g = noise(122, .6, 30, 400); c = flat(col(186, 188, 190)) * (1 + .03 * w + .012 * g - .06 * (1 - rib))[..., None]; run = ss(.8, 2.6, noise(123, 1.8, 2, 200, .05, 1)); c = mix(c, flat(col(134, 112, 92)), run * .28); save('roof', c, .2 + .55 * rib + .01 * g)
+todo = dict(paint=paint, plaster=plaster, concrete=concrete, asphalt=asphalt, wood=wood, metal=metal, bark=bark, soil=soil, fabric=fabric, tile=tile, yard=yard, roof=roof,
+  pave=lambda: blocks(22, 11, .5, .0032, .0030, 31, [(158, 146, 128), (150, 138, 122), (166, 152, 132), (142, 134, 122), (170, 158, 140), (154, 134, 114)], (118, 106, 88), 'pave', .05, .10),
+  slab=lambda: blocks(6, 6, 0, .0042, .0022, 131, [(156, 152, 142), (148, 146, 140), (164, 158, 146), (142, 142, 138), (168, 164, 154)], (112, 104, 92), 'slab', .025, .04, .3),
+  brick=lambda: blocks(16, 5, .5, .0075, .0022, 231, [(150, 84, 62), (138, 74, 56), (162, 94, 68), (126, 68, 54), (156, 90, 70)], (168, 160, 146), 'brick', .04, .06, .8))
+for k in (sys.argv[3].split(',') if len(sys.argv) > 3 else todo): todo[k]()
