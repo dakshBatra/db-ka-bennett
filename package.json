@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A cute clay-style 3D walk around a campus, with food trucks, coins and seven hidden stars. Fan-made.",
+  "description": "A realistic 3D walk around a campus, with food trucks, friends and four hidden stars. Fan-made.",
   "scripts": { "build": "node build.mjs", "dev": "node build.mjs dev" },
   "devDependencies": { "esbuild": "0.25.12" }
 }

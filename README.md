@@ -4,7 +4,7 @@
 
 ![DB waving in front of the Khau Gali food truck gate](img/cover.jpg)
 
-A cute, clay-style 3D campus you can walk around in your browser, on a laptop or a phone. You play as DB, with Claude the little orange robot tagging along.
+A realistic 3D campus you can walk around in your browser, on a laptop or a phone. You play as DB, with Claude the little orange robot tagging along.
 
 Fan-made, just for fun. This is not an official university page.
 
@@ -14,8 +14,8 @@ Fan-made, just for fun. This is not an official university page.
 - Eat at the food trucks in Khau Gali
 - Go inside the library, the gym, a hostel room and more
 - Meet the gang, pet the dogs, talk to the Boss Duck, kick a football, sing on the stage
-- Pick up coins and fill DB's passport with place stamps
-- Find **seven stars**, each one hidden inside something. Find them all and there is a surprise
+- Fill DB's passport with place stamps. All the food is free to try
+- Find **four hidden stars**. They are not on the map, nothing points at them, and each one wants something different from you. Claude has riddles, and a firmer hint if you search for a long time. Find all four and there is a surprise
 - Change the time of day (morning, golden hour, night, fog) and DB's look
 
 ## Controls
@@ -53,8 +53,8 @@ Plain JavaScript and [three.js](https://threejs.org), with no game engine. The c
 |---|---|
 | `src/world` | The campus: map, buildings, food trucks, trees, rooms, sky |
 | `src/chars` | DB, the gang, other people, dogs, ducks |
-| `src/play` | Walking, rides, food, coins, stars |
-| `src/engine` | Clay material, lighting, picture effects, sound |
+| `src/play` | Walking, rides, food, the four stars |
+| `src/engine` | Surfaces, lighting, picture effects, sound |
 | `src/ui` | Buttons, map, passport, dialogs |
 
 ## Credits
