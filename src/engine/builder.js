@@ -64,7 +64,7 @@ export class Builder {
   // raw: local points/normals -> store.  l = extra local matrix
   emit(P, N, I, col, o = {}, l = null, cx = 0, cy = 0, cz = 0, UV = null, kind = 'clay') {
     let kd = o.kind || (kind === 'clay' && this.kd) || kind, mt = o.mat !== undefined ? MAT[o.mat] : null; if (GROUND[kd] !== undefined) { if (mt === null) mt = GROUND[kd]; kd = 'ground'; } if (mt === null) mt = (o.fx && o.fx[2] >= 180 && o.fx[0] >= 40) ? 20 : (typeof col === 'string' ? BYCOL[col] : undefined) ?? this.mt ?? 0;
-    const L0 = this.layer; if (L0 === 'big' && this.cell && kd === 'clay' && !(o.fx && o.fx[0] > 0)) { const e = extent(P) * Math.hypot(this.m[0], this.m[1], this.m[2]); if (e < .6) this.layer = e < .17 ? 'fine' : 'mid'; } // small parts leave the picture before large ones
+    const L0 = this.layer; if (L0 === 'big' && this.cell && kd === 'clay' && !(o.fx && o.fx[0] > 0)) { const q = Math.hypot(this.m[0], this.m[1], this.m[2]), [e2, e1] = extent(P); if (e1 * q < .6 || e2 * q < .1) this.layer = e1 * q < .17 ? 'fine' : 'mid'; } // small parts leave the picture before large ones
     const s = this.store(kd, l ? l[9] : cx, l ? l[10] : cy, l ? l[11] : cz), m = l ? mul(this.m, l) : this.m, nv = P.length / 3; s.need(nv, I.length); this.layer = L0; this.tris += I.length / 3;
     const c = rgb(col), c2 = o.top ? rgb(o.top) : null, f = o.fx || F0, b = s.nv; let y0 = 1e9, y1 = -1e9; const g = o.g0 !== undefined || c2; if (g) for (let k = 1; k < P.length; k += 3) { if (P[k] < y0) y0 = P[k]; if (P[k] > y1) y1 = P[k]; }
     for (let k = 0; k < nv; k++) {
@@ -87,17 +87,17 @@ export class Builder {
   }
   // really round box for things seen up close
   rbox(x, y, z, w, h, d, col, o = {}) {
-    const n = o.n || 3, r = Math.min(o.r ?? .15, w * .499, h * .499, d * .499), T = tpl('rb' + n, () => roundT(n)), hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r, P = new Array(T.D.length); for (let k = 0; k < T.D.length; k += 3) { P[k] = T.D[k] * r + T.S[k] * hx; P[k + 1] = T.D[k + 1] * r + T.S[k + 1] * hy; P[k + 2] = T.D[k + 2] * r + T.S[k + 2] * hz; }
+    const n = Math.max(1, Math.round((o.n || 3) * SEG.k)), r = Math.min(o.r ?? .15, w * .499, h * .499, d * .499), T = tpl('rb' + n, () => roundT(n)), hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r, P = new Array(T.D.length); for (let k = 0; k < T.D.length; k += 3) { P[k] = T.D[k] * r + T.S[k] * hx; P[k + 1] = T.D[k + 1] * r + T.S[k + 1] * hy; P[k + 2] = T.D[k + 2] * r + T.S[k + 2] * hz; }
     return this.emit(P, T.D, T.I, col, o, xf(x, y + h / 2, z, o.ry || 0, 1, o.rx || 0, o.rz || 0));
   }
   sph(x, y, z, rx, ry, rz, col, o = {}) {
-    const n = o.n || 12, T = tpl('s' + n, () => sphereT(n, Math.max(4, Math.round(n * .65)))), nv = T.P.length, P = new Array(nv), N = new Array(nv); const lo = o.cut ?? -2;
+    const n = Math.max(6, Math.round((o.n || 12) * SEG.k)), T = tpl('s' + n, () => sphereT(n, Math.max(4, Math.round(n * .65)))), nv = T.P.length, P = new Array(nv), N = new Array(nv); const lo = o.cut ?? -2;
     for (let k = 0; k < nv; k += 3) { let yy = T.P[k + 1]; if (yy < lo) yy = lo; P[k] = T.P[k] * rx; P[k + 1] = yy * ry; P[k + 2] = T.P[k + 2] * rz; const a = T.P[k] / rx, b = T.P[k + 1] / ry, c = T.P[k + 2] / rz, q = 1 / Math.hypot(a, b, c); N[k] = a * q; N[k + 1] = b * q; N[k + 2] = c * q; }
     return this.emit(P, N, T.I, col, o, xf(x, y, z, o.ry || 0, 1, o.rx || 0, o.rz || 0));
   }
   // upright turned shape from [radius,height] points
   lathe(x, y, z, prof, col, o = {}) {
-    const n = o.n || 16, P = [], N = [], I = [], m = prof.length; const nr = [];
+    const n = Math.max(o.n < 6 ? 3 : 6, Math.round((o.n || 16) * SEG.k)), P = [], N = [], I = [], m = prof.length; const nr = [];
     for (let j = 0; j < m; j++) { const a = prof[Math.max(0, j - 1)], b = prof[Math.min(m - 1, j + 1)]; let dx = b[0] - a[0], dy = b[1] - a[1]; const q = 1 / (Math.hypot(dx, dy) || 1); nr.push([dy * q, -dx * q]); }
     for (let j = 0; j < m; j++) for (let i = 0; i <= n; i++) { const a = 2 * Math.PI * i / n, c = Math.cos(a), s = Math.sin(a); P.push(prof[j][0] * c, prof[j][1], prof[j][0] * s); N.push(nr[j][0] * c, nr[j][1], nr[j][0] * s); }
     for (let j = 0; j < m - 1; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
@@ -108,11 +108,11 @@ export class Builder {
     if (o.b === 0 || (r < .09 && o.b === undefined)) return this.lathe(x, y, z, [[r, 0], [r2, h]], col, { ...o, n }).lathe2(x, y, z, r2, h, col, o, n);
     return this.lathe(x, y, z, [[0, 0], [r - b, 0], [r - b, 0], [r, b], [r, b], [r2, h - b], [r2, h - b], [Math.max(0, r2 - b), h], [Math.max(0, r2 - b), h], [0, h]], col, { ...o, n });
   }
-  lathe2(x, y, z, r, h, col, o, n) { const P = [0, h, 0], N = [0, 1, 0], I = []; for (let i = 0; i <= n; i++) { const a = 2 * Math.PI * i / n; P.push(Math.cos(a) * r, h, Math.sin(a) * r); N.push(0, 1, 0); if (i < n) I.push(0, i + 2, i + 1); } return this.emit(P, N, I, col, o, xf(x, y, z, o.ry || 0, 1, o.rx || 0, o.rz || 0)); }
+  lathe2(x, y, z, r, h, col, o, n) { n = Math.max(n < 6 ? 3 : 6, Math.round(n * SEG.k)); const P = [0, h, 0], N = [0, 1, 0], I = []; for (let i = 0; i <= n; i++) { const a = 2 * Math.PI * i / n; P.push(Math.cos(a) * r, h, Math.sin(a) * r); N.push(0, 1, 0); if (i < n) I.push(0, i + 2, i + 1); } return this.emit(P, N, I, col, o, xf(x, y, z, o.ry || 0, 1, o.rx || 0, o.rz || 0)); }
   cone(x, y, z, r, h, col, o = {}) { return this.lathe(x, y, z, [[0, 0], [r * .94, 0], [r, h * .04], [r * .05, h * .97], [0, h]], col, o); }
   // tube along points
   tube(pts, r, col, o = {}) {
-    const n = o.n || 6, P = [], N = [], I = [], m = pts.length; let up = [0, 1, 0]; const R = typeof r === 'function' ? r : () => r;
+    const n = Math.max(3, Math.round((o.n || 6) * SEG.k)), P = [], N = [], I = [], m = pts.length; let up = [0, 1, 0]; const R = typeof r === 'function' ? r : () => r;
     for (let j = 0; j < m; j++) {
       const a = pts[Math.max(0, j - 1)], b = pts[Math.min(m - 1, j + 1)]; let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; let q = 1 / (Math.hypot(...d) || 1); d = d.map(v => v * q); if (Math.abs(d[1]) > .95) up = [1, 0, 0]; else if (j === 0) up = [0, 1, 0];
       let s = [d[1] * up[2] - d[2] * up[1], d[2] * up[0] - d[0] * up[2], d[0] * up[1] - d[1] * up[0]]; q = 1 / (Math.hypot(...s) || 1); s = s.map(v => v * q); const u = [s[1] * d[2] - s[2] * d[1], s[2] * d[0] - s[0] * d[2], s[0] * d[1] - s[1] * d[0]];
@@ -147,7 +147,8 @@ export const F0 = [0, 0, 0, 0];
 export const GLOW = (k = 1, id = 0) => [Math.round(60 * k), 0, 0, id];
 export const GLOSS = (k = 1) => [0, 0, Math.round(255 * k), 0];
 
-const extent = (P) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9, e = 1e9, f = -1e9; for (let k = 0; k < P.length; k += 3) { const x = P[k], y = P[k + 1], z = P[k + 2]; if (x < a) a = x; if (x > b) b = x; if (y < c) c = y; if (y > d) d = y; if (z < e) e = z; if (z > f) f = z; } return Math.max(b - a, d - c, f - e); };
+const extent = (P) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9, e = 1e9, f = -1e9; for (let k = 0; k < P.length; k += 3) { const x = P[k], y = P[k + 1], z = P[k + 2]; if (x < a) a = x; if (x > b) b = x; if (y < c) c = y; if (y > d) d = y; if (z < e) e = z; if (z > f) f = z; } const X = b - a, Y = d - c, Z = f - e, m = Math.max(X, Y, Z); return [X + Y + Z - m - Math.min(X, Y, Z), m]; }; // second longest and longest side
+export const SEG = { k: 1 };                            // fewer sides on round things, for phones
 const UVQ = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 // index list of the 24-point soft box
 const CHI = (() => {
