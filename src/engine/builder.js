@@ -118,7 +118,7 @@ export class Builder {
       let s = [d[1] * up[2] - d[2] * up[1], d[2] * up[0] - d[0] * up[2], d[0] * up[1] - d[1] * up[0]]; q = 1 / (Math.hypot(...s) || 1); s = s.map(v => v * q); const u = [s[1] * d[2] - s[2] * d[1], s[2] * d[0] - s[0] * d[2], s[0] * d[1] - s[1] * d[0]];
       for (let i = 0; i <= n; i++) { const t = 2 * Math.PI * i / n, c = Math.cos(t), e = Math.sin(t), nx = s[0] * c + u[0] * e, ny = s[1] * c + u[1] * e, nz = s[2] * c + u[2] * e, rr = R(j / (m - 1)); P.push(pts[j][0] + nx * rr, pts[j][1] + ny * rr, pts[j][2] + nz * rr); N.push(nx, ny, nz); }
     }
-    for (let j = 0; j < m - 1; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
+    for (let j = 0; j < m - 1; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
     return this.emit(P, N, I, col, o, null, pts[0][0], pts[0][1], pts[0][2]);
   }
   rod(a, b, r, col, o) { return this.tube([a, b], r, col, o); }
