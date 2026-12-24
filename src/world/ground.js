@@ -21,7 +21,7 @@ export function kerb(B, pts, cols = ['#fff6e8', '#3c3a46'], o = {}) { // a low p
     for (let i = 0; i < n; i++) { const p0 = L * i / n, p1 = L * (i + 1) / n, mx = ax + dx * (p0 + p1) / 2, mz = az + dz * (p0 + p1) / 2; if (o.skip && o.skip(mx, mz)) continue; const e = .006, P = [], N = [], I = []; const V = (t, s, y, u, v) => { P.push(ax + dx * t + nx * s, y, az + dz * t + nz * s); N.push(nx * u, v, nz * u); }; const q = w / 2, a = p0 + e, b = p1 - e; V(a, -q, 0, -1, .1); V(b, -q, 0, -1, .1); V(a, -q * .82, h, -.25, .97); V(b, -q * .82, h, -.25, .97); V(a, q * .82, h, .25, .97); V(b, q * .82, h, .25, .97); V(a, q, 0, 1, .1); V(b, q, 0, 1, .1); for (let c = 0; c < 6; c += 2) I.push(c, c + 2, c + 1, c + 1, c + 2, c + 3); I.push(0, 6, 2, 2, 6, 4, 1, 3, 7, 3, 5, 7); B.emit(P, N, I, cols[i % cols.length], {}, null, mx, 0, mz); }
   }
 }
-const LAWN = '#75853f', ROUGH = '#7d8148', TAR = '#6a6a6b', PAINTW = '#d9d6cc', KERBW = '#cfcbc2', KERBB = '#35353a', CONC = '#aaa69c';
+const LAWN = '#75853f', ROUGH = '#7d8148', TAR = '#716c65', PAINTW = '#d9d6cc', KERBW = '#cfcbc2', KERBB = '#35353a', CONC = '#aaa69c';
 export function buildGround(B) {
   const R = rng(9), b = BOUNDS;
   B.on('flat', () => {

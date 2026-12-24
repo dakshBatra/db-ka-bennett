@@ -134,7 +134,7 @@ export class Builder {
   // flat picture on a wall: centre x,y,z, turned by ry; r = rect from the atlas
   sign(x, y, z, w, h, r, o = {}) {
     if (!r) return this; const a = w / 2, b = h / 2, P = [-a, -b, 0, a, -b, 0, a, b, 0, -a, b, 0], N = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], u = [r[0], r[1], r[2], r[1], r[2], r[3], r[0], r[3]];
-    return this.emit(P, N, [0, 1, 2, 0, 2, 3], o.tint || '#ffffff', { fx: o.glow ? [Math.round(o.glow * 60), 0, 0, 0] : F0 }, xf(x, y, z, o.ry || 0, 1, o.rx || 0, o.rz || 0), 0, 0, 0, u, 'sign');
+    return this.emit(P, N, [0, 1, 2, 0, 2, 3], o.tint || '#ffffff', { fx: o.glow ? [Math.round(o.glow * 60), 0, 0, 0] : F0, mat: o.mat || 'paint' }, xf(x, y, z, o.ry || 0, 1, o.rx || 0, o.rz || 0), 0, 0, 0, u, 'sign');
   }
   meshes(root, onMesh) {
     const L = []; for (const s of this.S.values()) { if (!s.nv) continue; const g = s.geometry(), m = new THREE.Mesh(g, M[s.kind] || M.clay); m.castShadow = s.layer !== 'flat' && s.kind !== 'water' && s.kind !== 'ground'; if (s.kind === 'plant') m.customDepthMaterial = M.plantDepth; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.layer = s.layer; onMesh && onMesh(m, s); root.add(m); L.push(m); } this.S.clear(); return L;
@@ -181,9 +181,9 @@ export class Atlas {
   }
   // rounded board with one or two lines of words
   board(text, o = {}) {
-    const { w = 4, h = 1, bg = '#2f6f73', fg = '#fff7e6', sub = '', px = 72, border = null, font = 'Fredoka', weight = 700, r = .22, icon = '' } = o; const pw = Math.round(w * px), ph = Math.round(h * px);
-    return this.draw('b' + text + sub + bg + fg + w + h + border + icon, pw, ph, (g) => {
-      const R = Math.min(pw, ph) * r; g.fillStyle = bg; if (bg !== 'none') { rr(g, 0, 0, pw, ph, R); g.fill(); } if (border) { g.strokeStyle = border; g.lineWidth = ph * .06; rr(g, ph * .06, ph * .06, pw - ph * .12, ph - ph * .12, R * .8); g.stroke(); }
+    const { w = 4, h = 1, bg = '#2f6f73', fg = '#fff7e6', sub = '', px = 72, border = null, font = '"Avenir Next","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif', weight = 700, r = .06, icon = '' } = o; const pw = Math.round(w * px), ph = Math.round(h * px);
+    return this.draw('b' + text + sub + bg + fg + w + h + border + icon + font, pw, ph, (g) => {
+      const R = Math.min(pw, ph) * r; g.fillStyle = bg; if (bg !== 'none') { rr(g, 0, 0, pw, ph, R); g.fill(); } if (border) { g.strokeStyle = border; g.lineWidth = Math.max(1.5, ph * .022); const q = Math.max(3, ph * .05); rr(g, q, q, pw - q * 2, ph - q * 2, R * .8); g.stroke(); }
       g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; const t = icon ? icon + ' ' + text : text; let s = ph * (sub ? .46 : .6); const fit = (str, s0) => { let q = s0; g.font = `${weight} ${q}px ${font}`; const m = g.measureText(str).width; if (m > pw * .88) q *= pw * .88 / m; g.font = `${weight} ${q}px ${font}`; return q; }; s = fit(t, s); g.fillText(t, pw / 2, ph * (sub ? .40 : .53)); if (sub) { fit(sub, ph * .24); g.globalAlpha = .9; g.fillText(sub, pw / 2, ph * .77); g.globalAlpha = 1; }
     });
   }

@@ -156,7 +156,7 @@ export function makeMaterials(signTex) {
   M.ground = patch(S(), { ground: true, key: 'g', see: false });
   M.clayIn = patch(S(), { see: false, world: false, key: 'in' });                     // people, carried things
   M.plant = patch(S({ side: THREE.DoubleSide }), { plant: true, key: 'plant' }); M.plantDepth = leafDepth();
-  M.sign = patch(new THREE.MeshStandardMaterial({ vertexColors: true, map: signTex, alphaTest: .35 }), { key: 'sign', sign: true, mat: '0.', world: false });
+  M.sign = patch(new THREE.MeshStandardMaterial({ vertexColors: true, map: signTex, alphaTest: .35 }), { key: 'sign', sign: true, world: false });
   M.water = patch(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: .93 }), {
     key: 'water', see: false, mat: '99.', extra: (v, f) => [v, f.replace('vec3 normal=gN;', `vec3 normal=gN; 
       { vec2 p=vW.xz; float a=uTime; vec2 e=vec2(0.); for(int i=0;i<5;i++){ float fi=float(i); vec2 d=vec2(cos(fi*2.4+.3),sin(fi*2.4+.3)); float k=1.1+fi*1.35; float ph=dot(p,d)*k+a*(.7+.35*fi)+sin(dot(p,d.yx)*.7+a*.3); e+=d*cos(ph)*k*(.030/(1.+fi*.9)); } vec2 r=(texture(tN,vec3(p*.21+a*.021,10.)).rg-.5)*.14+(texture(tN,vec3(p*.33-a*.017,10.)).rg-.5)*.10; normal=normalize((viewMatrix*vec4(normalize(vec3(-e.x-r.x,1.,-e.y-r.y)),0.)).xyz); }`)
