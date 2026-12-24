@@ -74,6 +74,9 @@ export const PLAZAS = [
   { t: 'tile', x0: 157, x1: 170, z0: 84, z1: 121, y: .05 },         // pool deck
   { t: 'tile', x0: -44, x1: -10, z0: 84, z1: 108, y: .05 },         // open stage
   { t: 'tile', x0: -176, x1: -160, z0: -14, z1: 16, y: .055 },
+  { t: 'yard', x0: -159.5, x1: -147, z0: 6.4, z1: 34, y: .045 },    // visitor parking by Gate 1
+  { t: 'yard', x0: 92.8, x1: 96.8, z0: -50, z1: -36, y: .045 }, { t: 'yard', x0: 92.8, x1: 96.8, z0: 30, z1: 44, y: .045 }, // scooter bays
+  { t: 'slab', x0: -107, x1: -101, z0: 8.7, z1: 24, y: .045 }, { t: 'slab', x0: -107, x1: -101, z0: -24, z1: -8.7, y: .045 }, // to the Big Hall doors
   { t: 'slab', x0: -7, x1: 14, z0: -112, z1: -88, y: .05 },         // the red cafe
 ];
 export const LAWNS = [ // brighter lawns: x0,x1,z0,z1,colour

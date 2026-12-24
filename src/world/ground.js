@@ -24,12 +24,14 @@ export function kerb(B, pts, cols = ['#fff6e8', '#3c3a46'], o = {}) { // a low p
   }
 }
 const LAWN = '#75853f', ROUGH = '#7d8148', TAR = '#8b8780', PAINTW = '#d9d6cc', KERBW = '#cfcbc2', KERBB = '#35353a', CONC = '#aaa69c';
+export const OUT = [[-216, -176, -80, -72], [-216, -176, -4, 6], [180, 216, -4.5, 4.5], [-232, -216, -200, 190], [216, 232, -200, 190]];
 export function buildGround(B) {
   const R = rng(9), b = BOUNDS;
   B.on('flat', () => {
     for (let x = -240; x < 250; x += 42) for (let z = -215; z < 210; z += 42) patchRect(B, 'g_grass', x, x + 42, z, z + 42, 0, ROUGH);
     for (const [x0, x1, z0, z1] of LAWNS) patchRect(B, 'g_grass', x0, x1, z0, z1, .02, LAWN);
     for (const r of ROADS) r.col ? patchRect(B, 'g_yard', r.x0, r.x1, r.z0, r.z1, .035, '#a59d8c') : patchRect(B, 'g_road', r.x0, r.x1, r.z0, r.z1, .035 + (r.x1 - r.x0 > r.z1 - r.z0 ? .006 : 0), TAR);
+    for (const [x0, x1, z0, z1] of OUT) patchRect(B, 'g_road', x0, x1, z0, z1, .036, TAR);                                                       // the public roads outside the gates
     const yc = { slab: '#a5a196', brick: '#a18e7b', tile: '#b0a28e', yard: '#a8a194' }, band = { slab: '#7c7a74', brick: '#7a5548', tile: '#8c7763', yard: '#8f897d' };
     for (const p of PLAZAS) { patchRect(B, 'g_' + p.t, p.x0, p.x1, p.z0, p.z1, p.y + .015, yc[p.t]);
       if (p.t === 'yard') continue; const w = p.x1 - p.x0, d = p.z1 - p.z0, L = w > d, n = Math.floor((L ? w : d) / 7.2), y = p.y + .019; // darker bands across, as on the real paths
