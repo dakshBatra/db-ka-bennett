@@ -67,6 +67,7 @@ vec3 room(vec3 p,vec3 n,vec3 v,float id,out float lit){
   bool ax=abs(n.x)>abs(n.z); vec3 q=ax?vec3(p.z,p.y,0.):vec3(p.x,p.y,0.); vec3 d=ax?vec3(v.z,v.y,-v.x*sign(n.x)):vec3(v.x,v.y,-v.z*sign(n.z)); d.z=max(d.z,.02);
   vec3 B=vec3(3.3,2.9,4.6); float fl=floor((q.y-.6)/B.y), cx=floor(q.x/B.x); vec3 o=vec3(q.x-cx*B.x,q.y-.6-fl*B.y,0.); vec3 iv=1./d; vec3 t3=(step(vec3(0.),d)*B-o)*iv; float t=min(t3.z,min(t3.x>0.?t3.x:1e3,t3.y>0.?t3.y:1e3)); vec3 h=o+d*t; float r=hash2(vec2(cx,fl)+id*7.); lit=step(r,uLit);
   vec3 wall=mix(vec3(.62,.58,.50),mix(vec3(.55,.62,.62),vec3(.66,.52,.40),hash1(r*9.)),hash1(r*5.)); vec3 c; float dn=h.z/B.z; if(t==t3.y) c=d.y>0.?vec3(.70)+3.*step(abs(h.x-B.x*.5),.55)*step(abs(h.z-1.9),.09)*lit:vec3(.34,.29,.24); else if(t==t3.z){ c=wall; vec2 k=h.xy/B.xy; c=mix(c,vec3(.25,.17,.11),step(abs(k.x-.25-.5*r),.14)*step(k.y,.70)); c=mix(c,vec3(.32,.36,.42)*(.6+.8*hash1(r*3.)),step(abs(k.x-.80),.14)*step(.35,k.y)*step(k.y,.62)); } else c=wall*.86;
+  { float cr=hash1(r*31.+fl); vec3 cp=o+d*(.18/d.z); float cx2=cp.x/B.x; float on=step(cr,.52)*step(abs(cx2-(cr<.26?.16:.84)),.17+.22*fract(cr*37.))*step(0.,cx2)*step(cx2,1.); vec3 cc=mix(vec3(.62,.56,.46),mix(vec3(.40,.50,.60),vec3(.62,.36,.30),step(.5,fract(cr*91.))),step(.4,fract(cr*53.))); c=mix(c,cc*(.72+.28*sin(cp.x*34.)),on); if(on>.5) dn=0.; }
   float fall=mix(1.,.45,dn)*(.55+.45*smoothstep(0.,.5,h.y/B.y)); return c*fall; }
 `;
 const SURF = (o) => `
