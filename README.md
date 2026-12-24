@@ -1,0 +1,60 @@
+# Bennett Walk
+
+**Play it: https://db-ka-bennett.vercel.app**
+
+![DB waving in front of the Khau Gali food truck gate](img/cover.jpg)
+
+A cute, clay-style 3D campus you can walk around in your browser, on a laptop or a phone. You play as DB, with Claude the little orange robot tagging along.
+
+Fan-made, just for fun. This is not an official university page.
+
+## What you can do
+
+- Walk, run and jump anywhere on campus, or take the cycle or the e-rickshaw
+- Eat at the food trucks in Khau Gali
+- Go inside the library, the gym, a hostel room and more
+- Meet the gang, pet the dogs, talk to the Boss Duck, kick a football, sing on the stage
+- Pick up coins and fill DB's passport with place stamps
+- Find **seven stars**, each one hidden inside something. Find them all and there is a surprise
+- Change the time of day (morning, golden hour, night, fog) and DB's look
+
+## Controls
+
+| | Laptop | Phone |
+|---|---|---|
+| Walk | W A S D or arrow keys | Drag on the left side, or tap where you want to go |
+| Look around | Drag the mouse | Drag on the right side |
+| Run / jump | Shift / Space | Push the stick far / Kudo button |
+| Do something | E | Tap the button that pops up |
+| Eat what you are holding | F | Tap the button that pops up |
+| Map / passport / hint | M / B / H | Buttons on screen |
+| Photo / time of day / dance moves | P / T / Q | Buttons on screen |
+
+Your progress is saved only in your own browser. Nothing is collected or sent anywhere.
+
+## Run it yourself
+
+You need [Node.js](https://nodejs.org) 18 or newer.
+
+```bash
+npm install
+npm run build
+```
+
+Then serve the `dist` folder with any static server, for example `npx serve dist`. The build also writes `Bennett Walk.html`, a single file that opens with a double click.
+
+## How it is made
+
+Plain JavaScript and [three.js](https://threejs.org), with no game engine. The campus is built from code when the page opens. DB was modelled in Blender and packed into small files (`models/*.dbm`). Made with [Claude Code](https://claude.com/claude-code).
+
+| Folder | What is in it |
+|---|---|
+| `src/world` | The campus: map, buildings, food trucks, trees, rooms, sky |
+| `src/chars` | DB, the gang, other people, dogs, ducks |
+| `src/play` | Walking, rides, food, coins, stars |
+| `src/engine` | Clay material, lighting, picture effects, sound |
+| `src/ui` | Buttons, map, passport, dialogs |
+
+## Credits
+
+See [CREDITS.md](CREDITS.md).

@@ -1,0 +1,10 @@
+node_modules
+dist
+.DS_Store
+.vercel
+.env*
+Bennett Walk.html
+# working files, not needed to build
+models/*.glb
+models/_tex*
+img/look_*.png
