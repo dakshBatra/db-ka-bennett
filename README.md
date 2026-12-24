@@ -2,7 +2,7 @@
 
 **Play it: https://db-ka-bennett.vercel.app**
 
-![DB waving in front of the Khau Gali food truck gate](img/cover.jpg)
+![DB waving in front of the Food Street gate](img/cover.jpg)
 
 A realistic 3D campus you can walk around in your browser, on a laptop or a phone. You play as DB, with Claude the little orange robot tagging along.
 
@@ -11,7 +11,7 @@ Fan-made, just for fun. This is not an official university page.
 ## What you can do
 
 - Walk, run and jump anywhere on campus, or take the cycle or the e-rickshaw
-- Eat at the food trucks in Khau Gali
+- Eat at the food trucks on Food Street
 - Go inside the library, the gym, a hostel room and more
 - Meet the gang, pet the dogs, talk to the Boss Duck, kick a football, sing on the stage
 - Fill DB's passport with place stamps. All the food is free to try
