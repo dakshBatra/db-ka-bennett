@@ -15,13 +15,15 @@ export function patchRect(B, t, x0, x1, z0, z1, y, col, o = {}) {
 export function patchDisc(B, t, cx, cz, rx, rz, y, col, r0 = 0, n = 48, o = {}) {
   const s = 1, P = [], N = [], I = [], UV = [], m = Math.max(1, Math.ceil(Math.max(rx, rz) * (1 - r0) / 7)); for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = 2 * Math.PI * i / n, q = r0 + (1 - r0) * j / m, wob = o.wob ? 1 + o.wob * (Math.sin(a * 3 + 1) + .6 * Math.sin(a * 5 + 2)) : 1, x = cx + Math.cos(a) * rx * q * wob, z = cz + Math.sin(a) * rz * q * wob; P.push(x, y, z); N.push(0, 1, 0); UV.push(x / s, -z / s); if (j < m && i < n) { const k = j * (n + 1) + i; I.push(k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1); } } B.emit(P, N, I, col, o, null, cx, y, cz, UV, t);
 }
-export function kerb(B, pts, cols = ['#fff6e8', '#3c3a46'], o = {}) { // a low painted kerb along points
-  const w = o.w || .34, h = o.h || .2, step = o.step || 1.5; for (let k = 0; k < pts.length - 1; k++) {
-    const [ax, az] = pts[k], [bx, bz] = pts[k + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / step)), dx = (bx - ax) / L, dz = (bz - az) / L, nx = -dz, nz = dx;
-    for (let i = 0; i < n; i++) { const p0 = L * i / n, p1 = L * (i + 1) / n, mx = ax + dx * (p0 + p1) / 2, mz = az + dz * (p0 + p1) / 2; if (o.skip && o.skip(mx, mz)) continue; const e = .006, P = [], N = [], I = []; const V = (t, s, y, u, v) => { P.push(ax + dx * t + nx * s, y, az + dz * t + nz * s); N.push(nx * u, v, nz * u); }; const q = w / 2, a = p0 + e, b = p1 - e; V(a, -q, 0, -1, .1); V(b, -q, 0, -1, .1); V(a, -q * .82, h, -.25, .97); V(b, -q * .82, h, -.25, .97); V(a, q * .82, h, .25, .97); V(b, q * .82, h, .25, .97); V(a, q, 0, 1, .1); V(b, q, 0, 1, .1); for (let c = 0; c < 6; c += 2) I.push(c, c + 2, c + 1, c + 1, c + 2, c + 3); I.push(0, 6, 2, 2, 6, 4, 1, 3, 7, 3, 5, 7); B.emit(P, N, I, cols[i % cols.length], {}, null, mx, 0, mz); }
+export function kerb(B, pts, cols = ['#fff6e8', '#3c3a46'], o = {}) { // a low painted kerb along points; pieces meet at the corners without gaps
+  const w = o.w || .34, h = o.h || .2, step = o.step || 1.5, m = pts.length - 1, loop = Math.hypot(pts[0][0] - pts[m][0], pts[0][1] - pts[m][1]) < .01, dir = (k) => { const a = pts[k], b = pts[k + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; }; let c0 = 0;
+  const side = (k) => { const a = k > 0 ? dir(k - 1) : loop ? dir(m - 1) : dir(0), b = k < m ? dir(k) : loop ? dir(0) : dir(m - 1); let x = -(a[1] + b[1]), z = a[0] + b[0]; const L = Math.hypot(x, z) || 1; x /= L; z /= L; const q = 1 / Math.max(.4, x * -b[1] + z * b[0]); return [x * q, z * q]; };
+  for (let k = 0; k < m; k++) {
+    const [ax, az] = pts[k], [bx, bz] = pts[k + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / step)), dx = (bx - ax) / L, dz = (bz - az) / L, nx = -dz, nz = dx, s0 = side(k), s1 = side(k + 1);
+    for (let i = 0; i < n; i++) { const p0 = L * i / n, p1 = L * (i + 1) / n, mx = ax + dx * (p0 + p1) / 2, mz = az + dz * (p0 + p1) / 2; if (o.skip && o.skip(mx, mz)) continue; const e = .004, P = [], N = [], I = []; const V = (t, s, y, u, v) => { const S = t <= e && i === 0 ? s0 : t >= L - e && i === n - 1 ? s1 : [nx, nz]; P.push(ax + dx * t + S[0] * s, y, az + dz * t + S[1] * s); N.push(nx * u, v, nz * u); }; const q = w / 2, a = p0 + (i ? e : 0), b = p1 - (i < n - 1 ? e : 0); V(a, -q, 0, -1, .1); V(b, -q, 0, -1, .1); V(a, -q * .82, h, -.25, .97); V(b, -q * .82, h, -.25, .97); V(a, q * .82, h, .25, .97); V(b, q * .82, h, .25, .97); V(a, q, 0, 1, .1); V(b, q, 0, 1, .1); for (let c = 0; c < 6; c += 2) I.push(c, c + 2, c + 1, c + 1, c + 2, c + 3); I.push(0, 6, 2, 2, 6, 4, 1, 3, 7, 3, 5, 7); B.emit(P, N, I, cols[c0++ % cols.length], {}, null, mx, 0, mz); }
   }
 }
-const LAWN = '#75853f', ROUGH = '#7d8148', TAR = '#716c65', PAINTW = '#d9d6cc', KERBW = '#cfcbc2', KERBB = '#35353a', CONC = '#aaa69c';
+const LAWN = '#75853f', ROUGH = '#7d8148', TAR = '#8b8780', PAINTW = '#d9d6cc', KERBW = '#cfcbc2', KERBB = '#35353a', CONC = '#aaa69c';
 export function buildGround(B) {
   const R = rng(9), b = BOUNDS;
   B.on('flat', () => {
