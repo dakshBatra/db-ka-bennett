@@ -8,7 +8,7 @@ export const MOODS = {
   golden: { name: 'Golden hour', icon: '🌇', sky: 'golden', amp: .92, cover: 0, plain: '#ffd9b0', sunC: '#ffb469', sunI: 5.4, az: 244, el: 13, gr: '#76644c', hs: '#c4cbe6', hg: '#8f6c50', hI: .26, fog: '#dcc3a4', start: 14, len: 430, glow: 2.2, night: .24, exp: 1.38, rim: '#ffca8a', env: .92, warm: 1 },
   night: { name: 'Night', icon: '🌙', sky: 'night', amp: .85, cover: 0, plain: '#18203a', sunC: '#a9bdf2', sunI: .62, az: 150, el: 52, gr: '#0c0e14', hs: '#5a6ea8', hg: '#3b3444', hI: .20, fog: '#151c33', start: 16, len: 380, glow: .2, night: 1, exp: 1.6, rim: '#aebfff', env: 1.0, warm: .2 },
   kohra: { name: 'Kohra', icon: '🌫️', sky: 'morning', amp: .8, cover: .97, plain: '#cfd3d4', sunC: '#fff0da', sunI: .9, az: 130, el: 34, gr: '#6d6a62', hs: '#e2e8ee', hg: '#8d867a', hI: .42, fog: '#c6cacb', start: 1, len: 62, glow: .5, night: .5, exp: 1.15, rim: '#ffffff', env: .85, warm: 0 },
-  inside: { name: '', icon: '', sky: 'morning', amp: .8, cover: 1, plain: '#e9dccb', sunC: '#ffe2b8', sunI: 3.2, az: 205, el: 56, gr: '#a08a70', hs: '#fff1df', hg: '#b08d70', hI: .75, fog: '#e9dccb', start: 80, len: 900, glow: 0, night: .85, exp: 1.12, rim: '#ffe6c8', env: .75, warm: .4 },
+  inside: { name: '', icon: '', sky: 'morning', amp: .8, cover: 1, plain: '#ece8e0', sunC: '#ffe8c6', sunI: 2.9, az: 202, el: 66, gr: '#ddd3c4', hs: '#fff6ea', hg: '#ecdfcd', hI: 1.12, fog: '#ece8e0', start: 80, len: 900, glow: 0, night: .85, exp: 1.16, rim: '#fff0dc', env: .8, warm: .15 },
 };
 const CK = ['plain', 'sunC', 'gr', 'hs', 'hg', 'fog', 'rim'], NK = ['amp', 'cover', 'sunI', 'az', 'el', 'hI', 'start', 'len', 'glow', 'night', 'exp', 'env', 'warm'];
 export class Sky {
