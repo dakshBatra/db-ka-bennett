@@ -373,11 +373,16 @@ def specs(x, lod):
 def phone(x, lod):
     S = SX[x]; w, e = S.J[12], S.J[11]; d = unit(w - e); p = w + d * .105 + np.array([.016, -.030, .0]); u = d; f = unit(np.cross(u, np.array([0, 1., 0]))); s = np.cross(u, f); g = G(); P = np.array([p + u * a * .074 + s * b * .0365 + f * c * .0042 for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]); t = np.array([(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]); n = nors(P, t); t = t if (n * (P - p)).sum() > 0 else t[:, ::-1]; V, T = P[t].reshape(-1, 3), np.arange(36).reshape(-1, 3); g.add(V, T, RAW, (.06, .06, .07), one(12, 36)); return g.done()
 
+def bat(lod):
+    S = SX['m']; w, e = S.J[12], S.J[11]; d = unit(w - e); n = np.array([1., 0, 0]); n = unit(n - d * (n @ d)); l = np.cross(d, n); p = w + d * .085 + n * .030; g = G()
+    def bx(a, b, hw, ht, c, off=0):
+        P = np.array([p + d * t + l * (u * hw) + n * (v * ht + off) for t in (a, b) for u in (-1, 1) for v in (-1, 1)]); T = np.array([(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]); q = nors(P, T); T = T if (q * (P - P.mean(0))).sum() > 0 else T[:, ::-1]; V = P[T].reshape(-1, 3); g.add(V, np.arange(36).reshape(-1, 3), RAW, c, one(12, 36))
+    O, t = tube([p + d * k for k in (-.13, -.04, .05, .14)], [.0165, .0155, .0155, .018], 8 if lod == 0 else 5); g.add(O, t, RAW, (.03, .03, .035), one(12, len(O))); bx(.13, .20, .036, .016, (.50, .36, .20)); bx(.19, .70, .054, .013, (.56, .41, .24)); bx(.24, .69, .020, .012, (.52, .37, .21), .018); return g.done()
 SX = {x: Sex(x) for x in 'mf'}; M = {}; import time; t0 = time.time()
 for lod in (0, 1):
     for n in OUTFITS: M[n + str(lod)] = outfit(n, lod); print('outfit', n, lod, len(M[n + str(lod)]['co']), len(M[n + str(lod)]['tri']), round(time.time() - t0, 1))
     for h in ('m_short', 'm_curly', 'm_mid', 'm_cap', 'm_turban', 'f_long', 'f_bob', 'f_pony', 'f_bun'): M['h_' + h + str(lod)] = hair(h, lod); print('hair', h, lod, len(M['h_' + h + str(lod)]['tri']))
-    for n, f in (('beard', beard), ('apron', apron), ('dupatta', dupatta), ('packm', lambda l: pack('m', l)), ('packf', lambda l: pack('f', l)), ('specsm', lambda l: specs('m', l)), ('specsf', lambda l: specs('f', l)), ('phonem', lambda l: phone('m', l)), ('phonef', lambda l: phone('f', l))): M['a_' + n + str(lod)] = f(lod)
+    for n, f in (('beard', beard), ('apron', apron), ('dupatta', dupatta), ('packm', lambda l: pack('m', l)), ('packf', lambda l: pack('f', l)), ('specsm', lambda l: specs('m', l)), ('specsf', lambda l: specs('f', l)), ('phonem', lambda l: phone('m', l)), ('phonef', lambda l: phone('f', l)), ('bat', bat)): M['a_' + n + str(lod)] = f(lod)
 np.savez_compressed(D + '/_all.npz', **{k + '/' + a: v for k, m in M.items() for a, v in m.items()}, Jm=SX['m'].J, Jf=SX['f'].J)
 # ------------------------------------------------------------------ pack
 parts, H = [], {'n': 0, 'mesh': {}, 'J': {x: np.stack([SX[x].J[:, 0], SX[x].J[:, 2], -SX[x].J[:, 1]], 1).round(4).tolist() for x in 'mf'}, 'H': {x: SX[x].H for x in 'mf'}, 'toe': {x: SX[x].out for x in 'mf'}, 'zm': {x: round(float(SX[x].zm), 4) for x in 'mf'}, 'len': [], 'order': []}

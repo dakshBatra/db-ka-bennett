@@ -1,6 +1,6 @@
 // Parked cars, a shuttle bus and the car park by Gate 1. Every body is one smooth shell with real wheel arches; the cabin is a second shell with glass between the pillars.
 import { rng, shade } from '../engine/builder.js';
-import { solid, blocked, PLAZAS } from './layout.js';
+import { solid, blocked, CRICKET } from './layout.js'; import { BARE } from './registry.js';
 const TAU = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const PAINT = [0, 0, 178, 0], GLASS = [0, 0, 240, 0], DARK = [0, 0, 60, 0], CHROME = { mat: 'metal', fx: [0, 0, 190, 0] };
 // l length, w width, h height, wb wheelbase, r tyre, belt height, hood and boot heights, cabin: [windscreen foot, roof front, roof back, rear foot] along the length (front is +)
@@ -57,6 +57,7 @@ export function bus(b, col = '#e9e7df', band = '#2f4f74') { const L = 4.1, W = 1
 const COLS = ['#dfe0de', '#d8d9d6', '#a9adb0', '#e4e2db', '#50565c', '#7c2320', '#23344a', '#8d9195', '#2a2d30', '#c9c5ba', '#5e2a26', '#3c4f63'];
 export const LOT = { x0: -168.5, x1: -150, z0: 21, z1: 50 };
 export function buildCars(B) {
+  BARE.push({ x0: CRICKET.x - 9, x1: CRICKET.x + 9, z0: CRICKET.z - 1.6, z1: CRICKET.z + 1.6 }); // the pitch is rolled earth
   const R = rng(4242), ty = () => R.pick(['hatch', 'hatch', 'suv', 'sedan', 'hatch', 'suv']), hp = Math.PI / 2, put = (k, x, z, ry, c) => { const K = KINDS[k], q = Math.abs(Math.sin(ry)) > .7, hx = (q ? K.l : K.w) / 2 + .02, hz = (q ? K.w : K.l) / 2 + .02; if ([[0, 0], [hx, hz], [-hx, hz], [hx, -hz], [-hx, -hz], [hx, 0], [-hx, 0], [0, hz], [0, -hz]].some(([a, b]) => blocked(x + a, z + b, .25))) return 0; B.at(x, .075, z, ry + R.r(-.02, .02), 1, () => car(B, k, c || R.pick(COLS), { steel: R.chance(.4) })); solid({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz, h: 1.5 }); return 1; };
   // the car park: bays on both sides, a lane in the middle
   const y = .078, wl = { hard: 1, mat: 'paint' }, n = 11, p = (LOT.z1 - LOT.z0 - .8) / n; B.on('flat', () => { for (let i = 0; i <= n; i++) for (const [a, b] of [[LOT.x0 + .4, LOT.x0 + 5.3], [LOT.x1 - 5.3, LOT.x1 - .4]]) B.box((a + b) / 2, y, LOT.z0 + .4 + i * p, b - a, .006, .09, '#cfcdc4', wl); for (const [z, s] of [[28, 1], [42, -1]]) { const cx = (LOT.x0 + LOT.x1) / 2; B.box(cx - 1.4 * s, y, z, .16, .006, 1.7, '#cfcdc4', wl); for (const k of [-1, 1]) B.box(cx - 1.4 * s + k * .22, y, z + s * .72, .13, .006, .72, '#cfcdc4', { ...wl, ry: -k * s * .75 }); } });
