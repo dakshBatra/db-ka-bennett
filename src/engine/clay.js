@@ -153,7 +153,7 @@ export function leafDepth() { const m = new THREE.MeshDepthMaterial({ depthPacki
 export const M = {};
 export function makeMaterials(signTex) {
   const S = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: 1, ...o });
-  M.clay = patch(S());
+  M.clay = patch(S()); M.clayFar = patch(S(), { see: false, key: 'far' });            // the far one never turns see-through, so the graphics chip can skip what is hidden
   M.ground = patch(S(), { ground: true, key: 'g', see: false });
   M.clayIn = patch(S(), { see: false, world: false, key: 'in' });                     // people, carried things
   M.plant = patch(S({ side: THREE.DoubleSide }), { plant: true, key: 'plant' }); M.plantDepth = leafDepth();

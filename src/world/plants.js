@@ -4,7 +4,7 @@ const TAU = Math.PI * 2, GA = 2.39996;
 export const CELL = { neem: 0, gul: 1, gulf: 2, broad: 3, cyp: 4, palm: 5, clump: 6, bou: 7, pink: 8, fmix: 9, shrub: 10, ashoka: 11, mix: 12 };
 const nrm = (v) => { const q = 1 / (Math.hypot(v[0], v[1], v[2]) || 1); return [v[0] * q, v[1] * q, v[2] * q]; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mad = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 // how finely: 0 usual, 1 far away, 2 right next to it, 3 a flat-ish stand-in for the skyline
-export const LOD = [{ n: 1, s: 1, t: 1 }, { n: .22, s: 2.0, t: .6 }, { n: 1.9, s: .80, t: 1.6 }];
+export const LOD = [{ n: 1, s: 1, t: 1 }, { n: .22, s: 2.0, t: .6 }, { n: 1.9, s: .80, t: 1.6 }, { n: .10, s: 2.75, t: .34 }];
 let D = LOD[0]; export const setLOD = (i) => { D = LOD[i]; };
 // one leaf card. p: where it is held, d: the way it grows, w h: size, c: which picture, o.cen: middle of the crown (gives the soft round light)
 export function card(b, p, d, w, h, c, o = {}) {
@@ -13,7 +13,7 @@ export function card(b, p, d, w, h, c, o = {}) {
   const I = []; for (let j = 0; j < seg; j++) { const k = j * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
   b.emit(P, N, I, o.col || '#ffffff', { mat: 'leaf', fx: [0, 0, o.petal ? 255 : 0, 0], sway: o.sway || ((x, y) => Math.min(1, .10 + y * .022)) }, null, 0, 0, 0, UV);
 }
-const lim = (b, a, c, r0, r1, col, R, k = .12, n = 4) => { const L = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), P = []; const w = [R.r(-1, 1) * k * L, R.r(-.4, .7) * k * L, R.r(-1, 1) * k * L]; for (let i = 0; i <= n; i++) { const t = i / n, e = Math.sin(Math.PI * t); P.push([a[0] + (c[0] - a[0]) * t + w[0] * e, a[1] + (c[1] - a[1]) * t + w[1] * e, a[2] + (c[2] - a[2]) * t + w[2] * e]); } b.tube(P, t => r0 + (r1 - r0) * t, col, { n: Math.max(4, Math.round((r0 > .1 ? 9 : 5) * D.t)), mat: 'bark' }); return P; };
+const lim = (b, a, c, r0, r1, col, R, k = .12, n = 4) => { const L = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), P = []; const w = [R.r(-1, 1) * k * L, R.r(-.4, .7) * k * L, R.r(-1, 1) * k * L]; for (let i = 0; i <= n; i++) { const t = i / n, e = Math.sin(Math.PI * t); P.push([a[0] + (c[0] - a[0]) * t + w[0] * e, a[1] + (c[1] - a[1]) * t + w[1] * e, a[2] + (c[2] - a[2]) * t + w[2] * e]); } b.tube(P, t => r0 + (r1 - r0) * t, col, { n: Math.max(D.t < .5 ? 3 : 4, Math.round((r0 > .1 ? 9 : 5) * D.t)), mat: 'bark' }); return P; };
 export function trunkOf(b, R, h, r, col, o = {}) {
   const P = [], n = 7, lx = (o.lean || 0), a = R() * TAU; for (let i = 0; i <= n; i++) { const t = i / n; P.push([lx * t * t + Math.sin(a + t * 4) * r * .35 * t, h * t, Math.cos(a + t * 3.4) * r * .35 * t]); } b.tube([[P[0][0], -.12, P[0][2]], ...P], t => r * (1.05 - .42 * t) * (1 + .75 * Math.exp(-t * 16)), col, { n: Math.max(6, Math.round(12 * D.t)), mat: 'bark' });
   if (o.paint) { const k = Math.min(.95, h * .36), at = (y) => { const t = y / h, i = Math.min(n - 1, Math.floor(t * n)), f = t * n - i; return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, y, P[i][2] + (P[i + 1][2] - P[i][2]) * f]; }; const R0 = (y) => r * (1.05 - .42 * y / h) * (1 + .75 * Math.exp(-(y / h) * 16)) + .012; const band = (y0, y1, c) => { const Q = []; for (let i = 0; i <= 5; i++) Q.push(at(y0 + (y1 - y0) * i / 5)); b.tube(Q, t => R0(y0 + (y1 - y0) * t), c, { n: Math.max(7, Math.round(13 * D.t)), mat: 'plaster' }); }; band(0, k, '#d3cfc4'); band(k, k + .10, '#874234'); }

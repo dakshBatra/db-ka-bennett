@@ -1,7 +1,7 @@
 // Small things that make the campus feel lived in. Each is drawn round its own origin, front towards +z.
 import * as THREE from 'three';
 import { Builder, mini, rng, shade, mixc, GLOW, GLOSS } from '../engine/builder.js';
-import { M } from '../engine/clay.js';
+import { M } from '../engine/clay.js'; import { Grove } from './grove.js';
 import { solid } from './layout.js'; import { BARE } from './registry.js'; import { PLANTS, setLOD, hedge, dome, CELL } from './plants.js';
 
 export const C = { white: '#fffaf0', cream: '#fff1de', wood: '#c98d5a', woodD: '#8d5a3a', bark: '#a8754f', dark: '#3b3744', steel: '#b9bcc6', glass: '#5fa9d8', red: '#e2483d', yel: '#ffc93c', teal: '#2fa79b', navy: '#2d3a63', green: '#4fa152', blue: '#3f7fd6', pink: '#ef7d9b', leaf: '#5fb04a', leafD: '#3f8c3e', leafL: '#8fd05a', orange: '#f0852d', soil: '#a9714a', bulb: '#ffe3a1' };
@@ -46,8 +46,8 @@ export class Scatter {
   geo(kind, lo = 0) { const k = kind + lo; let g = this.shape.get(k); if (!g) { setLOD(lo); g = mini(b => { if (KIND[kind].green) b.kd = 'plant'; KIND[kind].f(b); }).geometry; setLOD(0); this.shape.set(k, g); } return g; }
   build(root) {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(); const out = []; const small = { tuft: 1, flower: 1, stone: 1, litter: 1, litter2: 1 }, mid = { reed: 1, bush: 1, bougain: 1, bench: 1, benchBlue: 1, bins: 1, redTable: 1, yTable: 1, ringSeat: 1, pot: 1, bollard: 1, cone: 1, cycle: 1, hedge: 1, sapling: 1, scooter: 1, car: 1, pillar: 1, hydrant: 1, planter: 1 };
-    for (const [kind, list] of this.L) { const size = small[kind] ? 30 : mid[kind] ? 50 : KIND[kind].green ? 38 : 75, cells = new Map(); for (const e of list) { const k = Math.floor(e[0] / size) + ',' + Math.floor(e[2] / size); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(e); }
-      for (const a of cells.values()) { const im = new THREE.InstancedMesh(this.geo(kind), KIND[kind].green ? M.plant : M.clay, a.length); if (KIND[kind].green) im.customDepthMaterial = M.plantDepth; a.forEach((e, i) => { p.set(e[0], e[1], e[2]); q.setFromAxisAngle(up, e[3]); s.set(e[4], e[4] * e[6], e[4]); im.setMatrixAt(i, m.compose(p, q, s)); im.setColorAt(i, c.set(e[5] || '#ffffff')); }); im.castShadow = !small[kind]; im.receiveShadow = true; im.userData.layer = small[kind] ? 'fine' : mid[kind] ? 'mid' : 'big'; im.computeBoundingSphere(); if (KIND[kind].green && !small[kind]) { im.userData.hi = this.geo(kind); im.userData.lo = this.geo(kind, 1); im.userData.top = this.geo(kind, 2); } root.add(im); out.push(im); } }
+    this.grove = new Grove(root, M.plant, M.plantDepth); for (const [kind, list] of this.L) { if (KIND[kind].green && !small[kind]) { this.grove.add(list, [2, 0, 1, 3].map(i => this.geo(kind, i)), !!mid[kind]); continue; } const size = small[kind] ? 30 : mid[kind] ? 50 : KIND[kind].green ? 38 : 75, cells = new Map(); for (const e of list) { const k = Math.floor(e[0] / size) + ',' + Math.floor(e[2] / size); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(e); }
+      for (const a of cells.values()) { const im = new THREE.InstancedMesh(this.geo(kind), KIND[kind].green ? M.plant : M.clay, a.length); if (KIND[kind].green) im.customDepthMaterial = M.plantDepth; a.forEach((e, i) => { p.set(e[0], e[1], e[2]); q.setFromAxisAngle(up, e[3]); s.set(e[4], e[4] * e[6], e[4]); im.setMatrixAt(i, m.compose(p, q, s)); im.setColorAt(i, c.set(e[5] || '#ffffff')); }); im.castShadow = !small[kind]; im.receiveShadow = true; im.userData.layer = small[kind] ? 'fine' : mid[kind] ? 'mid' : 'big'; im.computeBoundingSphere(); root.add(im); out.push(im); } }
     return out;
   }
 }

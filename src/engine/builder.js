@@ -64,7 +64,8 @@ export class Builder {
   // raw: local points/normals -> store.  l = extra local matrix
   emit(P, N, I, col, o = {}, l = null, cx = 0, cy = 0, cz = 0, UV = null, kind = 'clay') {
     let kd = o.kind || (kind === 'clay' && this.kd) || kind, mt = o.mat !== undefined ? MAT[o.mat] : null; if (GROUND[kd] !== undefined) { if (mt === null) mt = GROUND[kd]; kd = 'ground'; } if (mt === null) mt = (o.fx && o.fx[2] >= 180 && o.fx[0] >= 40) ? 20 : (typeof col === 'string' ? BYCOL[col] : undefined) ?? this.mt ?? 0;
-    const s = this.store(kd, l ? l[9] : cx, l ? l[10] : cy, l ? l[11] : cz), m = l ? mul(this.m, l) : this.m, nv = P.length / 3; s.need(nv, I.length); this.tris += I.length / 3;
+    const L0 = this.layer; if (L0 === 'big' && this.cell && kd === 'clay' && !(o.fx && o.fx[0] > 0)) { const e = extent(P) * Math.hypot(this.m[0], this.m[1], this.m[2]); if (e < .6) this.layer = e < .17 ? 'fine' : 'mid'; } // small parts leave the picture before large ones
+    const s = this.store(kd, l ? l[9] : cx, l ? l[10] : cy, l ? l[11] : cz), m = l ? mul(this.m, l) : this.m, nv = P.length / 3; s.need(nv, I.length); this.layer = L0; this.tris += I.length / 3;
     const c = rgb(col), c2 = o.top ? rgb(o.top) : null, f = o.fx || F0, b = s.nv; let y0 = 1e9, y1 = -1e9; const g = o.g0 !== undefined || c2; if (g) for (let k = 1; k < P.length; k += 3) { if (P[k] < y0) y0 = P[k]; if (P[k] > y1) y1 = P[k]; }
     for (let k = 0; k < nv; k++) {
       const x = P[k * 3], y = P[k * 3 + 1], z = P[k * 3 + 2], j = b + k; s.p[j * 3] = m[0] * x + m[3] * y + m[6] * z + m[9]; s.p[j * 3 + 1] = m[1] * x + m[4] * y + m[7] * z + m[10]; s.p[j * 3 + 2] = m[2] * x + m[5] * y + m[8] * z + m[11];
@@ -146,6 +147,7 @@ export const F0 = [0, 0, 0, 0];
 export const GLOW = (k = 1, id = 0) => [Math.round(60 * k), 0, 0, id];
 export const GLOSS = (k = 1) => [0, 0, Math.round(255 * k), 0];
 
+const extent = (P) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9, e = 1e9, f = -1e9; for (let k = 0; k < P.length; k += 3) { const x = P[k], y = P[k + 1], z = P[k + 2]; if (x < a) a = x; if (x > b) b = x; if (y < c) c = y; if (y > d) d = y; if (z < e) e = z; if (z > f) f = z; } return Math.max(b - a, d - c, f - e); };
 const UVQ = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 // index list of the 24-point soft box
 const CHI = (() => {
