@@ -139,7 +139,7 @@ export function buildInteriors(scene, A) {
     // mirror wall
     S.wall('N', () => { b.box(-1, .30, .012, 20.1, .05, .03, '#8b8f92', mh).box(-1, 2.62, .012, 20.1, .05, .03, '#8b8f92', mh); for (let i = 1; i < 10; i++) b.box(-11 + i * 2, .35, .012, .006, 2.27, .012, '#5a6063', { hard: 1 }); if (low) b.box(-1, .35, .008, 20, 2.27, .006, '#a9b6ba', { hard: 1, mat: 'metal', fx: [0, 0, 245, 0] }); b.sign(-1, 3.35, .014, 7.6, 1.0, V.ekaur); F.clock(b, 10.6, 3.2, .22); F.ac(b, -11.9, 3.3); F.ac(b, 11.9, 3.3); });
     if (!low) { const m = F.mirror(scene, 20, 2.27, () => g.visible); m.position.set(X - 1, .35 + 2.27 / 2, -d / 2 + .010); g.add(m); }
-    for (let i = 0; i < 4; i++) { const x = -9 + i * 3.2; at(b, x, -5.7, 0, () => F.treadmill(b)); S.sol(x - .42, x + .42, -6.6, -4.75, 1, 0); } b.at(-5.8, 0, -5.5, Math.PI, 1, () => b.at(0, .2, 0, 0, 1, () => person(b, { top: '#ffc93c', skin: '#a9714a', leg: '#33384e' })));
+    for (let i = 0; i < 4; i++) { const x = -9 + i * 3.2; at(b, x, -5.7, 0, () => F.treadmill(b)); S.sol(x - .42, x + .42, -6.6, -4.75, 1, 0); } for (const [x, o] of [[-5.8, { top: '#3f6a8c', skin: '#a9714a', run: 1 }], [.6, { top: '#a8505a', fem: 1, bun: 1, run: 1 }]]) b.at(x, 0, -5.5, Math.PI, 1, () => b.at(0, .2, 0, 0, 1, () => person(b, o)));
     at(b, 8.6, -8.3, 0, () => F.rack(b, 4.6)); S.sol(6.3, 10.9, -8.7, -7.95, 1.1); at(b, 7.1, 0, 0, () => F.benchPress(b)); S.sol(6.6, 7.6, -.9, .85, .8); at(b, 11.75, 1.0, -hp, () => F.pulldown(b)); S.sol(11.0, 12.6, .6, 1.4, 2.1);
     for (const z of [-3.2, -1.9, -.6]) { at(b, -11.9, z, hp, () => F.bike(b)); S.sol(-12.5, -11.2, z - .28, z + .28, 1); }
     // plates on a tree, kettlebells, slam ball
