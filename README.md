@@ -2,7 +2,7 @@
 
 **Play it: https://db-ka-bennett.vercel.app**
 
-![DB waving in front of the Food Street gate](img/cover.jpg)
+![DB and Claude at the Food Street gate](img/cover.jpg)
 
 A realistic 3D campus you can walk around in your browser, on a laptop or a phone. You play as DB, with Claude the little orange robot tagging along.
 
@@ -23,9 +23,9 @@ Fan-made, just for fun. This is not an official university page.
 | | Laptop | Phone |
 |---|---|---|
 | Walk | W A S D or arrow keys | Drag on the left side, or tap where you want to go |
-| Look around | Drag the mouse | Drag on the right side |
-| Run / jump | Shift / Space | Push the stick far / Kudo button |
-| Do something | E | Tap the button that pops up |
+| Look around | Click once, then just move the mouse or trackpad. Esc brings the cursor back | Drag on the right side |
+| Run / jump | Shift / Space | Push the stick far / Jump button |
+| Do something | E or click | Tap the button that pops up |
 | Eat what you are holding | F | Tap the button that pops up |
 | Map / passport / hint | M / B / H | Buttons on screen |
 | Photo / time of day / dance moves | P / T / Q | Buttons on screen |
