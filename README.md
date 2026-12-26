@@ -45,6 +45,8 @@ Then serve the `dist` folder with any static server, for example `npx serve dist
 
 Every push to `main` goes live on https://db-ka-bennett.vercel.app by itself after a minute or so.
 
+Visits are counted with Vercel Web Analytics: anonymous totals only, no cookies and no names.
+
 ## How it is made
 
 Plain JavaScript and [three.js](https://threejs.org), with no game engine. The campus is built from code when the page opens. DB was modelled in Blender and packed into small files (`models/*.dbm`). Made with [Claude Code](https://claude.com/claude-code).
