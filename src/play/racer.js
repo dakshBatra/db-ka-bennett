@@ -102,6 +102,7 @@ export class Racer {
     this.vmax = Math.max(v0, this.vmax - dt * 9); this.br = hand || thr < 0 && vf > .6 || thr > 0 && vf < -.6;
     if (this.gear !== this.gear0) { const up = this.gear > this.gear0; this.gear0 = this.gear; if (thr > 0 || !up) this.pitV += up ? .11 : -.05; if (G && !G.inside && v0 > 3) { G.sfx('latch', up ? .20 : .12, up ? .52 : .66, .06); if (up && thr > .7 && rg > .85 && this.o.pops) { G.sfx('thump', .16, 1.7, .05); this.pop = .07; } } }
     if (this.pop > 0) { this.pop -= dt; if (G) for (const o of [-.3, .3]) G.fx.add({ x: this.x - s * 2.85 + c * o, y: .40, z: this.z - c * 2.85 - s * o, vx: this.vx * .8 - s * 2, vy: .2, vz: this.vz * .8 - c * 2, s0: .11, s1: .02, d: .08, c: '#ff9a2e', k: 'b' }); }
+    if (this.leaf) { const o = this.leaf; this.leaf = 0; brush(this, G, dt, s, c, o, v0); }
     if (this.kerb) { const j = this.kerb * Math.min(1, v0 / 13); this.kerb = 0; if (G && j > .12) { G.sfx('thump', .10 + j * .26, .72 + Math.random() * .1, .07); G.pl.shake(.03 + j * .08); } } if (G && soft > .4 && v0 > 6 && Math.random() < dt * v0 * .35) G.pl.shake(.012 + v0 * .0011);
     if (G && hit > 3.5 && !G.inside) { const n = Math.min(Q0 ? 8 : 18, 3 + hit | 0); for (let i = 0; i < n; i++) { const a = (Math.random() - .5) * 2.4, u = 1.5 + Math.random() * hit * .45, x = this.hx * Math.cos(a) - this.hz * Math.sin(a), z = this.hz * Math.cos(a) + this.hx * Math.sin(a); G.fx.add({ x: this.px, y: .35 + Math.random() * .4, z: this.pz, vx: x * u + this.vx * .3, vy: 1 + Math.random() * 2.6, vz: z * u + this.vz * .3, s0: .05, s1: .01, d: .35 + Math.random() * .3, g: 10, c: i % 3 ? '#ffd76a' : '#ffffff', k: 'b' }); } G.fx.add({ x: this.px, y: .4, z: this.pz, vy: .5, s0: .3, s1: 1.5, d: .8, c: '#d8d2c6', al: .22 }); }
     this.shine(dt, U.uNight.value, !(G && G.inside));
@@ -110,7 +111,7 @@ export class Racer {
     return hit; }
   // one small step, then out of whatever it touched: some speed bounces back, some is rubbed off along the wall, and an off-centre knock turns the car
   move(h, s, c) {
-    this.x += this.vx * h; this.z += this.vz * h; for (let e = 0; e < 2; e++) { const o = e ? -1.5 : 1.5; Q.x = this.x + s * o; Q.z = this.z + c * o; Q.hit = false; const X = Q.x, Z = Q.z; if (!resolve(Q, 1.12)) continue; const nx = Q.x - X, nz = Q.z - Z, l = Math.hypot(nx, nz); if (l < 1e-5) continue; this.x += nx; this.z += nz; const a = nx / l, b = nz / l, vn = this.vx * a + this.vz * b; if (vn >= 0) continue;
+    this.x += this.vx * h; this.z += this.vz * h; for (let e = 0; e < 2; e++) { const o = e ? -1.5 : 1.5; Q.x = this.x + s * o; Q.z = this.z + c * o; Q.hit = false; Q.brush = 0; const X = Q.x, Z = Q.z, met = resolve(Q, 1.12, 0, true); if (Q.brush) { const k = Math.exp(-h * .55 * Math.min(2, Q.brush)); this.vx *= k; this.vz *= k; this.leaf = o; } if (!met) continue; this.met = Q.hit; const nx = Q.x - X, nz = Q.z - Z, l = Math.hypot(nx, nz); if (l < 1e-5) continue; this.x += nx; this.z += nz; const a = nx / l, b = nz / l, vn = this.vx * a + this.vz * b; if (vn >= 0) continue;
       const tx = -b, tz = a, vt = this.vx * tx + this.vz * tz, back = -vn > 4 ? .26 : .02, fr = Math.sign(vt) * Math.min(Math.abs(vt), -vn * .30), j = -(1 + back) * vn; this.vx += j * a - fr * tx; this.vz += j * b - fr * tz; this.kickW += clamp(((c * a - s * b) * j - (c * tx - s * tz) * fr) * o * .17, -1.5, 1.5); if (-vn > this.hit) { this.hit = -vn; this.hx = a; this.hz = b; } this.rub = Math.max(this.rub, Math.abs(vt)); this.px = X - a * 1.1; this.pz = Z - b * 1.1; this.heaveV += Math.min(.5, -vn * .03); } }
   marks(dt, G, s, c, v0, skR, skF, soft, wet, burn, sr) {
     const W = this.ws; for (let i = 0; i < 4; i++) { const q = W[i], on = (q.f ? skF : skR || this.spin > .3) && !(wet > .5 && q.s < 2), lx = q.sx * this.tk, lz = q.sz * this.LB / 2; const hard = clamp(q.f ? .35 + v0 / 50 : Math.max(sr / 7, this.spin * .8), 0, 1); this.skids.step(i, on, this.x + c * lx + s * lz, this.z - s * lx + c * lz, (q.s === 2 ? .12 : .16) + hard * .10, hard > .45); }
@@ -128,7 +129,13 @@ export class Racer {
   // where DB sits, in campus space
   seatAt(o) { const s = Math.sin(this.ry), c = Math.cos(this.ry); o.set(this.x + this.seat[0] * c + this.seat[2] * s, this.fy + this.seat[1], this.z - this.seat[0] * s + this.seat[2] * c); return o; }
 }
-const Q = { x: 0, z: 0, hit: false };
+const Q = { x: 0, z: 0, hit: false, brush: 0 };
+// leaves and twigs thrown up while a car goes through a bush, and a dull knock underneath
+export function brush(C, G, dt, s, c, o, v) {
+  if (!G || G.inside || v < 1.5) return; C.brT = (C.brT || 0) - dt; if (C.brT <= 0) { C.brT = .28; G.sfx('thump', Math.min(.32, .08 + v * .012), 1.35 + Math.random() * .3, .1); if (G.p.ride === C) G.pl.shake(Math.min(.09, .02 + v * .003)); }
+  if (Math.random() < dt * 45) { const a = (Math.random() - .5) * 2; G.fx.add({ x: C.x + s * o + c * a, y: .35 + Math.random() * .5, z: C.z + c * o - s * a, vx: C.vx * .35 + (Math.random() - .5) * 3, vy: 1.6 + Math.random() * 2.4, vz: C.vz * .35 + (Math.random() - .5) * 3, s0: .06 + Math.random() * .05, s1: .03, d: .7 + Math.random() * .5, g: 7, c: LEAF[Math.random() * 4 | 0], k: 'b' }); }
+}
+const LEAF = ['#5f7d36', '#77923f', '#48662c', '#8f8a4a'];
 // dark rubber lines left on the ground by each wheel, the oldest go first
 class Skids {
   constructor(scene, n = 420) { const g = new THREE.PlaneGeometry(1, 1).rotateX(-hp), mk = (o, y) => { const m = new THREE.InstancedMesh(g, patch(new THREE.MeshStandardMaterial({ color: '#141312', transparent: true, opacity: o, depthWrite: false, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { noFx: true, see: false, key: 'skid' }), n); m.frustumCulled = false; m.count = 0; m.renderOrder = 2; scene.add(m); return { m, i: 0 }; }; this.n = n; this.K = [mk(.20), mk(.46)]; this.L = [0, 1, 2, 3].map(() => ({ on: false, x: 0, z: 0 })); }

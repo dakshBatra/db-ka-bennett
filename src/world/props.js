@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Builder, mini, rng, shade, mixc, GLOW, GLOSS } from '../engine/builder.js';
 import { M } from '../engine/clay.js'; import { Grove } from './grove.js';
-import { solid } from './layout.js'; import { SP } from './spread.js'; import { BARE, PEOPLE } from './registry.js'; import { PLANTS, setLOD, hedge, dome, CELL } from './plants.js';
+import { solid, BRUSH } from './layout.js'; import { SP } from './spread.js'; import { BARE, PEOPLE } from './registry.js'; import { PLANTS, setLOD, hedge, dome, CELL } from './plants.js';
 
 export const C = { white: '#fffaf0', cream: '#fff1de', wood: '#c98d5a', woodD: '#8d5a3a', bark: '#a8754f', dark: '#3b3744', steel: '#b9bcc6', glass: '#5fa9d8', red: '#e2483d', yel: '#ffc93c', teal: '#2fa79b', navy: '#2d3a63', green: '#4fa152', blue: '#3f7fd6', pink: '#ef7d9b', leaf: '#5fb04a', leafD: '#3f8c3e', leafL: '#8fd05a', orange: '#f0852d', soil: '#a9714a', bulb: '#ffe3a1' };
 const TAU = Math.PI * 2, hp = Math.PI / 2;
@@ -13,7 +13,7 @@ export function puff(b, x, y, z, r, col, seed = 1) { const o = b.kd; b.kd = 'pla
 export const KIND = {
   // ---- greens (see plants.js) ----------------------------------------------------------
   neem: { r: 2.7, tr: .3, green: 1, f: PLANTS.neem }, neem2: { r: 2.5, tr: .3, green: 1, f: PLANTS.neem2 }, peepal: { r: 3.7, tr: .46, green: 1, f: PLANTS.peepal }, gulmohar: { r: 3.3, tr: .32, green: 1, f: PLANTS.gulmohar }, blossom: { r: 2.0, tr: .24, green: 1, f: PLANTS.blossom }, ashoka: { r: 1.1, tr: .22, green: 1, f: PLANTS.ashoka }, cypress: { r: 1.0, tr: .2, green: 1, f: PLANTS.cypress }, palm: { r: 1.7, tr: .24, green: 1, f: PLANTS.palm },
-  sapling: { r: .8, tr: 0, green: 1, f: PLANTS.sapling }, bush: { r: .95, tr: .5, green: 1, f: PLANTS.bush }, bougain: { r: 1.1, tr: .55, green: 1, f: PLANTS.bougain }, tuft: { r: 0, green: 1, f: PLANTS.tuft }, flower: { r: 0, green: 1, f: PLANTS.flower },
+  sapling: { r: .8, tr: 0, green: 1, f: PLANTS.sapling }, bush: { r: .95, tr: .5, soft: 1, green: 1, f: PLANTS.bush }, bougain: { r: 1.1, tr: .55, soft: 1, green: 1, f: PLANTS.bougain }, tuft: { r: 0, green: 1, f: PLANTS.tuft }, flower: { r: 0, green: 1, f: PLANTS.flower },
   stone: { r: 0, f: b => { b.sph(0, .05, 0, .17, .11, .13, '#9d978c', { n: 8, mat: 'concrete' }).sph(.18, .03, .09, .09, .06, .08, '#8f897e', { n: 7, mat: 'concrete' }); } },
   reed: { r: 0, green: 1, f: PLANTS.reed },
   // ---- street furniture ------------------------------------------------------------
@@ -40,7 +40,7 @@ export class Scatter {
   constructor() { this.L = new Map(); this.trees = []; this.shape = new Map(); }
   add(kind, x, z, o = {}) {
     const K = KIND[kind], s = o.s || 1; let l = this.L.get(kind); if (!l) this.L.set(kind, l = []); l.push([x, o.y || 0, z, o.ry ?? 0, s, o.tint || null, o.sy || 1, SP.on ? SP.hold : null]);
-    if (K.tr && !o.free) solid({ x, z, r: K.tr * s, h: K.h || (K.tall ? 9 : 3) }); if (K.box && !o.free) { const q = Math.abs(Math.sin(o.ry || 0)) > .7, w = (q ? K.box[1] : K.box[0]) * s / 2, d = (q ? K.box[0] : K.box[1]) * s / 2; solid({ x0: x - w, x1: x + w, z0: z - d, z1: z + d, h: 1 }); }
+    if (K.tr && !o.free) { const q = solid({ x, z, r: K.tr * s, h: K.h || (K.tall ? 9 : 3) }); q.kind = kind; if (K.soft) q.soft = 1; } if (K.box && !o.free) { const q = Math.abs(Math.sin(o.ry || 0)) > .7, w = (q ? K.box[1] : K.box[0]) * s / 2, d = (q ? K.box[0] : K.box[1]) * s / 2; solid({ x0: x - w, x1: x + w, z0: z - d, z1: z + d, h: 1 }); }
     if (K.r > 1 && K.tr && K.tr < .5) this.trees.push({ x, z, r: K.r * s }); return this;
   }
   geo(kind, lo = 0) { const k = kind + lo; let g = this.shape.get(k); if (!g) { setLOD(lo); g = mini(b => { if (KIND[kind].green) b.kd = 'plant'; KIND[kind].f(b); }).geometry; setLOD(0); this.shape.set(k, g); } return g; }
@@ -48,7 +48,7 @@ export class Scatter {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(); const out = []; const small = { tuft: 1, flower: 1, stone: 1, litter: 1, litter2: 1 }, mid = { reed: 1, bush: 1, bougain: 1, bench: 1, benchBlue: 1, bins: 1, redTable: 1, yTable: 1, ringSeat: 1, pot: 1, bollard: 1, cone: 1, cycle: 1, hedge: 1, sapling: 1, scooter: 1, car: 1, pillar: 1, hydrant: 1, planter: 1 };
     this.grove = new Grove(root, M.plant, M.plantDepth); for (const [kind, list] of this.L) { if (KIND[kind].green && !small[kind]) { this.grove.add(list, [2, 0, 1, 3].map(i => this.geo(kind, i)), !!mid[kind]); continue; } const size = small[kind] ? 30 : mid[kind] ? 50 : KIND[kind].green ? 38 : 75, cells = new Map(); for (const e of list) { const k = Math.floor(e[0] / size) + ',' + Math.floor(e[2] / size); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(e); }
       for (const a of cells.values()) { const im = new THREE.InstancedMesh(this.geo(kind), KIND[kind].green ? M.plant : M.clay, a.length); if (KIND[kind].green) im.customDepthMaterial = M.plantDepth; a.forEach((e, i) => { p.set(e[0], e[1], e[2]); q.setFromAxisAngle(up, e[3]); s.set(e[4], e[4] * e[6], e[4]); im.setMatrixAt(i, m.compose(p, q, s)); im.setColorAt(i, c.set(e[5] || '#ffffff')); }); im.castShadow = !small[kind]; im.receiveShadow = true; im.userData.layer = small[kind] ? 'fine' : mid[kind] ? 'mid' : 'big'; im.computeBoundingSphere(); root.add(im); out.push(im); } }
-    return out;
+    BRUSH.press = s => this.grove.press(s); return out;
   }
 }
 
