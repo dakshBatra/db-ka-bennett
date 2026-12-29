@@ -1,0 +1,8 @@
+// Sounds of the army, loaded the first time they are needed. hum() = a loop whose loudness can be changed.
+import heli from '../../audio/a_heli.mp3'; import diesel from '../../audio/a_diesel.mp3'; import boom1 from '../../audio/a_boom1.mp3'; import boom2 from '../../audio/a_boom2.mp3'; import boomfar from '../../audio/a_boomfar.mp3'; import mg from '../../audio/a_mg.mp3';
+const F = { heli, diesel, boom1, boom2, boomfar, mg }, loops = {}; let asked = false;
+export function wake(G) { const S = G.S; if (asked || !S.x) return; asked = true; for (const k in F) (async () => { try { const f = F[k], ab = typeof f === 'string' ? await (await fetch(f)).arrayBuffer() : f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength); S.buf['a_' + k] = await S.x.decodeAudioData(ab); } catch (e) { } })(); }
+export function hear(G, k, v = 1, rate = 1, gap = .06) { if (!asked) wake(G); if (v > .015) G.S.play('a_' + k, G.inside ? v * .35 : v, rate, gap); }
+export function hum(G, k, v, rate = 1) {
+  const S = G.S; if (!S.x) return; let l = loops[k]; if (!l) { if (v < .01) return; if (!asked) wake(G); const b = S.buf['a_' + k]; if (!b) return; const s = S.x.createBufferSource(), g = S.x.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(S.sfxG); s.start(); l = loops[k] = { s, g }; }
+  if (v < .01) { l.g.gain.setTargetAtTime(0, S.x.currentTime, .15); if ((l.q = (l.q || 0) + 1) > 90) { l.s.stop(); delete loops[k]; } return; } l.q = 0; l.g.gain.setTargetAtTime(G.inside ? v * .3 : v, S.x.currentTime, .12); l.s.playbackRate.setTargetAtTime(rate, S.x.currentTime, .2); }

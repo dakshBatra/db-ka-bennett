@@ -1,6 +1,6 @@
 // Collects thousands of small soft shapes and melts them into a few meshes, cell by cell.
 import * as THREE from 'three';
-import { M } from './clay.js'; import { MAT } from './surf.js';
+import { M } from './clay.js'; import { SP, dx, dz, whole } from '../world/spread.js'; import { MAT } from './surf.js';
 // what a thing is made of, told by its colour when nobody says it
 const BYCOL = { '#c98d5a': 7, '#8d5a3a': 7, '#d8935b': 7, '#e0a06a': 7, '#a8754f': 9, '#b9bcc6': 8, '#a9714a': 10 };
 const GROUND = { g_grass: 15, g_slab: 5, g_brick: 4, g_tile: 12, g_yard: 13, g_road: 6, g_court: 0 };
@@ -52,26 +52,28 @@ export function xf(x, y, z, ry = 0, s = 1, rx = 0, rz = 0) {
 }
 
 export class Builder {
-  constructor(cell = 60, atlas = null) { this.cell = cell; this.S = new Map(); this.m = ID; this.layer = 'big'; this.atlas = atlas; this.tris = 0; this.col = []; this.solid = null; this.mt = null; this.kd = null; }
+  constructor(cell = 60, atlas = null) { this.cell = cell; this.S = new Map(); this.m = ID; this.layer = 'big'; this.atlas = atlas; this.tris = 0; this.col = []; this.anc = null; this.solid = null; this.mt = null; this.kd = null; }
   mat(name, fn) { const o = this.mt; this.mt = MAT[name]; fn(this); this.mt = o; return this; }
-  at(x, y, z, ry, s, fn, rx = 0, rz = 0) { const o = this.m; this.m = mul(o, xf(x, y, z, ry, s, rx, rz)); fn(this); this.m = o; return this; }
+  at(x, y, z, ry, s, fn, rx = 0, rz = 0) { const o = this.m, a = this.anc; if (SP.on && !a) { const w = this.world(x, y, z); this.anc = [dx(w[0], w[2]), dz(w[0], w[2])]; } this.m = mul(o, xf(x, y, z, ry, s, rx, rz)); fn(this); this.m = o; this.anc = a; return this; } // a thing with its own middle moves as one piece
+  // where in the big campus these points go: one shift for all of them, or null when the piece has to stretch
+  shift(P, m, o) { if (SP.hold || this.anc) return SP.hold || this.anc; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let k = 0; k < P.length; k += 3) { const x = m[0] * P[k] + m[3] * P[k + 1] + m[6] * P[k + 2] + m[9], z = m[2] * P[k] + m[5] * P[k + 1] + m[8] * P[k + 2] + m[11]; if (x < a) a = x; if (x > b) b = x; if (z < c) c = z; if (z > d) d = z; } return whole(a, b, c, d) || (this.layer === 'flat' || o.st || Math.max(b - a, d - c) > 3 ? null : [dx((a + b) / 2, (c + d) / 2), dz((a + b) / 2, (c + d) / 2)]); }
   on(layer, fn) { const o = this.layer; this.layer = layer; fn(this); this.layer = o; return this; }
   world(x, y, z) { const m = this.m; return [m[0] * x + m[3] * y + m[6] * z + m[9], m[1] * x + m[4] * y + m[7] * z + m[10], m[2] * x + m[5] * y + m[8] * z + m[11]]; }
-  store(kind, x, y, z) {
-    const w = this.world(x, y, z), c = this.cell * (this.layer === 'fine' ? .5 : 1), k = this.layer + '|' + kind + '|' + (this.cell ? Math.floor(w[0] / c) + ',' + Math.floor(w[2] / c) : 0);
+  store(kind, x, y, z, h) {
+    const w = this.world(x, y, z); if (h) { w[0] += h[0]; w[2] += h[1]; } else if (SP.on) { const X = w[0]; w[0] += dx(X, w[2]); w[2] += dz(X, w[2]); } const c = this.cell * (this.layer === 'fine' ? .5 : 1), k = this.layer + '|' + kind + '|' + (this.cell ? Math.floor(w[0] / c) + ',' + Math.floor(w[2] / c) : 0);
     let s = this.S.get(k); if (!s) { s = new Store(kind === 'sign' || kind === 'plant'); s.kind = kind; s.layer = this.layer; this.S.set(k, s); } return s;
   }
   // raw: local points/normals -> store.  l = extra local matrix
   emit(P, N, I, col, o = {}, l = null, cx = 0, cy = 0, cz = 0, UV = null, kind = 'clay') {
     let kd = o.kind || (kind === 'clay' && this.kd) || kind, mt = o.mat !== undefined ? MAT[o.mat] : null; if (GROUND[kd] !== undefined) { if (mt === null) mt = GROUND[kd]; kd = 'ground'; } if (mt === null) mt = (o.fx && o.fx[2] >= 180 && o.fx[0] >= 40) ? 20 : (typeof col === 'string' ? BYCOL[col] : undefined) ?? this.mt ?? 0;
-    const L0 = this.layer; if (L0 === 'big' && this.cell && kd === 'clay' && !(o.fx && o.fx[0] > 0)) { const q = Math.hypot(this.m[0], this.m[1], this.m[2]), [e2, e1] = extent(P); if (e1 * q < .6 || e2 * q < .1) this.layer = e1 * q < .17 ? 'fine' : 'mid'; } // small parts leave the picture before large ones
-    const s = this.store(kd, l ? l[9] : cx, l ? l[10] : cy, l ? l[11] : cz), m = l ? mul(this.m, l) : this.m, nv = P.length / 3; s.need(nv, I.length); this.layer = L0; this.tris += I.length / 3;
+    const L0 = this.layer; if (L0 === 'big' && !this.keep && this.cell && kd === 'clay' && !(o.fx && o.fx[0] > 0)) { const q = Math.hypot(this.m[0], this.m[1], this.m[2]), [e2, e1] = extent(P); if (e1 * q < .6 || e2 * q < .1) this.layer = e1 * q < .17 ? 'fine' : 'mid'; } // small parts leave the picture before large ones
+    const m = l ? mul(this.m, l) : this.m, sh = SP.on ? this.shift(P, m, o) : null, s = this.store(kd, l ? l[9] : cx, l ? l[10] : cy, l ? l[11] : cz, sh), nv = P.length / 3; s.need(nv, I.length); this.layer = L0; this.tris += I.length / 3;
     const c = rgb(col), c2 = o.top ? rgb(o.top) : null, f = o.fx || F0, b = s.nv; let y0 = 1e9, y1 = -1e9; const g = o.g0 !== undefined || c2; if (g) for (let k = 1; k < P.length; k += 3) { if (P[k] < y0) y0 = P[k]; if (P[k] > y1) y1 = P[k]; }
     for (let k = 0; k < nv; k++) {
-      const x = P[k * 3], y = P[k * 3 + 1], z = P[k * 3 + 2], j = b + k; s.p[j * 3] = m[0] * x + m[3] * y + m[6] * z + m[9]; s.p[j * 3 + 1] = m[1] * x + m[4] * y + m[7] * z + m[10]; s.p[j * 3 + 2] = m[2] * x + m[5] * y + m[8] * z + m[11];
+      const x = P[k * 3], y = P[k * 3 + 1], z = P[k * 3 + 2], j = b + k; s.p[j * 3] = m[0] * x + m[3] * y + m[6] * z + m[9]; s.p[j * 3 + 1] = m[1] * x + m[4] * y + m[7] * z + m[10]; s.p[j * 3 + 2] = m[2] * x + m[5] * y + m[8] * z + m[11]; if (sh) { s.p[j * 3] += sh[0]; s.p[j * 3 + 2] += sh[1]; } else if (SP.on) { const X = s.p[j * 3], Z = s.p[j * 3 + 2]; s.p[j * 3] = X + dx(X, Z); s.p[j * 3 + 2] = Z + dz(X, Z); }
       const a = N[k * 3], d = N[k * 3 + 1], e = N[k * 3 + 2]; let nx = m[0] * a + m[3] * d + m[6] * e, ny = m[1] * a + m[4] * d + m[7] * e, nz = m[2] * a + m[5] * d + m[8] * e; let hl = Math.hypot(nx, ny, nz); if (!(hl > 1e-6)) { nx = 0; ny = 1; nz = 0; hl = 1; } const q = 127 / hl; s.n[j * 4] = nx * q; s.n[j * 4 + 1] = ny * q; s.n[j * 4 + 2] = nz * q;
       let r = c[0], gg = c[1], bb = c[2]; if (g) { const t = (y - y0) / (y1 - y0 || 1); if (c2) { r += (c2[0] - r) * t; gg += (c2[1] - gg) * t; bb += (c2[2] - bb) * t; } if (o.g0 !== undefined) { const w = o.g0 + (1 - o.g0) * t; r *= w; gg *= w; bb *= w; } }
-      s.c[j * 4] = r; s.c[j * 4 + 1] = gg; s.c[j * 4 + 2] = bb; s.c[j * 4 + 3] = mt; s.f[j * 4] = f[0]; s.f[j * 4 + 1] = o.sway ? o.sway(x, y, z) * 255 : f[1]; s.f[j * 4 + 2] = f[2]; s.f[j * 4 + 3] = f[3];
+      if (o.dk) { const q = o.dk[k]; r *= q; gg *= q; bb *= q; } s.c[j * 4] = r; s.c[j * 4 + 1] = gg; s.c[j * 4 + 2] = bb; s.c[j * 4 + 3] = mt; s.f[j * 4] = f[0]; s.f[j * 4 + 1] = o.sway ? o.sway(x, y, z) * 255 : f[1]; s.f[j * 4 + 2] = o.xv ? o.xv[k] : f[2]; s.f[j * 4 + 3] = o.wv ? o.wv[k] : f[3];
       if (UV && s.uv) { s.uv[j * 2] = UV[k * 2]; s.uv[j * 2 + 1] = UV[k * 2 + 1]; }
     }
     for (let k = 0; k < I.length; k++) s.i[s.ni + k] = b + I[k]; s.nv += nv; s.ni += I.length; return this;

@@ -1,15 +1,18 @@
 // Real blades of grass round the hero. One patch of clumps that always stays with the camera: a clump that falls behind appears again in front, always at the same places of the world.
 import * as THREE from 'three';
 import { patch, U } from '../engine/clay.js';
-import { rng } from '../engine/builder.js';
-import { BUILDINGS, ROADS, PLAZAS, LAWNS, CIRCLE, FIELD, CRICKET } from './layout.js';
-const S = 1024 * 2, X0 = -200, Z0 = -170, W = 400, H = 330;
+import { rng, mini } from '../engine/builder.js';
+import { worn } from './ground.js'; import { card, CELL } from './plants.js';
+import { BUILDINGS, ROADS, OUT, AREA, PLAZAS, LAWNS, CIRCLE, FIELD, CRICKET } from './layout.js';
+const S = 2400, X0 = AREA.x, Z0 = AREA.z, W = AREA.w, H = AREA.h;
 // green = where grass may grow, red = how tall (mown lawns are short)
 export function grassMask(solids, bare = []) {
   const c = document.createElement('canvas'); c.width = S; c.height = Math.round(S * H / W); const g = c.getContext('2d'), k = S / W; const R = (x0, x1, z0, z1, m = 0) => g.fillRect((x0 - m - X0) * k, (z0 - m - Z0) * k, (x1 - x0 + 2 * m) * k, (z1 - z0 + 2 * m) * k), D = (x, z, r, q = r) => { g.beginPath(); g.ellipse((x - X0) * k, (z - Z0) * k, r * k, q * k, 0, 0, 7); g.fill(); };
   g.fillStyle = 'rgb(200,255,0)'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = 'rgb(105,255,0)'; for (const [a, b, d, e] of LAWNS) R(a, b, d, e); g.fillStyle = 'rgb(70,255,0)'; R(FIELD.x0, FIELD.x1, FIELD.z0, FIELD.z1); D(CRICKET.x, CRICKET.z, CRICKET.rx, CRICKET.rz);
-  g.fillStyle = 'rgb(0,0,0)'; for (const r of ROADS) R(r.x0, r.x1, r.z0, r.z1, .14); for (const r of PLAZAS) R(r.x0, r.x1, r.z0, r.z1, .12); for (const r of BUILDINGS) R(r.x0, r.x1, r.z0, r.z1, .3); D(CIRCLE.x, CIRCLE.z, CIRCLE.R + .14); for (const s of solids) { if (s.b || s.w) continue; if (s.r) D(s.x, s.z, Math.min(s.r, .6) + .05); else R(s.x0, s.x1, s.z0, s.z1, .02); } for (const b of bare) b.r ? D(b.x, b.z, b.r, b.q || b.r) : R(b.x0, b.x1, b.z0, b.z1);
-  const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; return t;
+  g.fillStyle = 'rgb(0,0,0)'; for (const r of ROADS) R(r.x0, r.x1, r.z0, r.z1, .14); for (const [a, b, d, e] of OUT) R(a, b, d, e, .1); for (const r of PLAZAS) R(r.x0, r.x1, r.z0, r.z1, .12); for (const r of BUILDINGS) R(r.x0, r.x1, r.z0, r.z1, .3); D(CIRCLE.x, CIRCLE.z, CIRCLE.R + .14); for (const s of solids) { if (s.b || s.w) continue; if (s.r) D(s.x, s.z, Math.min(s.r, .6) + .05); else R(s.x0, s.x1, s.z0, s.z1, .02); } for (const b of bare) b.r ? D(b.x, b.z, b.r, b.q || b.r) : R(b.x0, b.x1, b.z0, b.z1);
+  g.lineCap = g.lineJoin = 'round'; for (const P of worn()) { g.globalCompositeOperation = 'multiply'; for (const [w, s] of [[1.5, 'rgb(120,255,0)'], [.75, 'rgb(0,0,0)']]) { g.lineWidth = w * k; g.strokeStyle = s; g.beginPath(); P.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo']((x - X0) * k, (z - Z0) * k)); g.stroke(); } g.globalCompositeOperation = 'source-over'; }
+  const px = g.getImageData(0, 0, c.width, c.height).data, d = new Uint8Array(c.width * c.height * 2); for (let i = 0, j = 0; j < d.length; i += 4, j += 2) { d[j] = px[i]; d[j + 1] = px[i + 1]; } // two numbers per point are enough
+  const t = new THREE.DataTexture(d, c.width, c.height, THREE.RGFormat); c.width = c.height = 1; t.needsUpdate = true; t.unpackAlignment = 1; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; return t;
 }
 export class Turf {
   constructor(scene, mask, o = {}) {
@@ -24,5 +27,19 @@ export class Turf {
           mvPosition=vec4(b.x+l.x+w.x+pu.x,y*hh*(1.-.6*smoothstep(.5,.1,hr))+.022,b.y+l.y+w.y+pu.y,1.); if(hh<.02) mvPosition.xyz=vec3(b.x,-5.,b.y); vColor.rgb*=mix(vec3(1.),vec3(1.25,1.08,.72),clamp(.5+m1*3.2,0.,1.)); vW=mvPosition.xyz; vWN=vec3(0.,1.,0.); }`).replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(vW,1.);'); f = f.replace('gCav*=mix(.62,1.,g);', ''); return [v, f]; } });
     const im = this.mesh = new THREE.InstancedMesh(g, mat, n * n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3(); let k = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { p.set((i + R.r(.05, .95)) * 2 * half / n, 0, (j + R.r(.05, .95)) * 2 * half / n); q.setFromAxisAngle(up, R() * 6.283); const a = R.r(.8, 1.2); s.set(a, a, a); im.setMatrixAt(k++, m.compose(p, q, s)); } im.frustumCulled = false; im.receiveShadow = true; im.castShadow = false; im.renderOrder = 1; scene.add(im);
     if (o.ring) this.ring = new Turf(im, mask, o.ring).mesh;                               // thinner, wider blades further out, where nobody can tell
+  }
+}
+
+// Leafy tufts and weeds between the blades: cut-out pictures of real grass, in the same moving patch round the camera.
+export class Weeds {
+  constructor(scene, mask, o = {}) {
+    const R = rng(77), half = o.half || 24, step = o.step || .74, n = Math.floor(2 * half / step), b = mini(b => { b.kd = 'plant'; for (let i = 0; i < 2; i++) { const a = i * 1.45 + .3; card(b, [0, 0, 0], [Math.cos(a) * .10, 1, Math.sin(a) * .10], 1, 1, CELL.low, { up: 1, roll: a, back: .03, bend: .12, sway: (x, y) => y * .16 }); } });
+    const mat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, metalness: 1, roughness: .8 }), { see: false, plant: true, key: 'weeds', extra: (v, f, s) => { s.uniforms.tMask = { value: mask }; s.uniforms.uHalf = { value: half };
+      v = v.replace('uniform float uTime,uBend,uWind;', 'uniform float uTime,uBend,uWind,uHalf; uniform sampler2D tMask; uniform vec3 uCam,uHero; uniform vec4 uAORect; uniform mediump sampler2DArray tA; float hh2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }')
+        .replace('mvPosition=modelMatrix*mvPosition; vW=mvPosition.xyz;', `{ vec2 o=instanceMatrix[3].xz, c=uCam.xz; vec2 b=mod(o-c+uHalf,2.*uHalf)-uHalf+c; vec4 mk=texture2D(tMask,(b-uAORect.xy)/uAORect.zw); float d=length(b-uCam.xz), r=hh2(o), r2=hh2(o.yx+3.); float far=1.-smoothstep(uHalf*.60,uHalf*.97,d+r*3.);
+          float m1=texture(tA,vec3(b*.021,10.)).a-.33, m3=texture(tA,vec3(b*.11,10.)).a-.33; float bare=smoothstep(.12,.26,m1+(texture(tA,vec3(b.yx*.0071+.3,1.)).a-.5)*.9); float weed=step(.90-.10*bare,r2); float thick=smoothstep(-.16,.10,m3+(r-.5)*.30); float mown=smoothstep(.55,.32,mk.r);
+          float on=step(.34,thick)*step(r2,1.-.8*bare); float hh=mix(mix(.22,.40,r)*(.45+mk.r*.95)*mix(.7,1.,thick)*on,mix(.22,.44,r)*(1.-.6*mown),weed)*far*step(.5,mk.g); if(hh<.07) hh=0.; float ww=mix(hh*mix(1.5,2.1,r2),hh*1.15,weed); vLU.x+=.25*weed; vec2 l=(mvPosition.xz-o)*ww; float y=mvPosition.y; vec2 hd=b-uHero.xz; float hr=length(hd); hh*=1.-.65*smoothstep(.55,.15,hr);
+          mvPosition=vec4(b.x+l.x,y*hh+.012,b.y+l.y,1.); if(hh<.02) mvPosition.xyz=vec3(b.x,-5.,b.y); vColor.rgb*=weed>.5?vec3(.86,.92,.62):mix(vec3(.80,1.10,.52),vec3(1.14,1.06,.56),clamp(.40+m1*3.+(r-.5)*.5,0.,1.)); vColor.rgb*=.80+.35*smoothstep(0.,.6,y); vW=mvPosition.xyz; vWN=vec3(0.,1.,0.); }`).replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(vW,1.);'); f = f.replace('gCav*=mix(.62,1.,g);', ''); return [v, f]; } });
+    const im = this.mesh = new THREE.InstancedMesh(b.geometry, mat, n * n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1); let k = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { p.set((i + R.r(.02, .98)) * 2 * half / n, 0, (j + R.r(.02, .98)) * 2 * half / n); q.setFromAxisAngle(up, R() * 6.283); im.setMatrixAt(k++, m.compose(p, q, s)); } im.frustumCulled = false; im.receiveShadow = true; im.castShadow = false; im.renderOrder = 1; scene.add(im);
   }
 }

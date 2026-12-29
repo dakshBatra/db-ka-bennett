@@ -1,7 +1,8 @@
 // Campus dogs, pond ducks and geese, pigeons, mynas, crows, kites up high, and butterflies.
+import { pt as pos } from '../world/spread.js';
 import * as THREE from 'three';
 import { rng, shade, mixc } from '../engine/builder.js';
-import { POND, resolve } from '../world/layout.js';
+import { resolve } from '../world/layout.js';
 import { floorY } from '../play/floor.js';
 import { turn } from './npc.js';
 import { Flesh, limb, both, coat, hills, smooth } from './flesh.js';
@@ -91,17 +92,6 @@ function herd(scene, F, mat, n) { const g = F.geometry(false); g.setAttribute('a
 const M4 = new THREE.Matrix4(), QT = new THREE.Quaternion(), EU = new THREE.Euler(0, 0, 0, 'YXZ'), PS = new THREE.Vector3(), SC = new THREE.Vector3();
 function put(m, i, x, y, z, rx, ry, rz, s, a = 0, b = 0) { EU.set(rx, ry, rz); m.setMatrixAt(i, M4.compose(PS.set(x, y, z), QT.setFromEuler(EU), SC.setScalar(s))); const B = m.geometry.attributes.aB; B.array[i * 2] = a; B.array[i * 2 + 1] = b; }
 function sent(m, n) { m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aB.needsUpdate = true; } }
-export class Ducks {
-  constructor(scene) {
-    this.M = {}; const K = ['goose', 'drake', 'hen', 'white', 'drake', 'hen', 'white', 'hen', 'white', 'goose', 'goose', 'drake']; for (const k of ['drake', 'hen', 'white', 'goose']) this.M[k] = herd(scene, duck(k), coat('bird', { pivot: k === 'goose' ? [0, .11, .125] : [0, .10, .125] }), K.filter(q => q === k).length); this.L = K.map((k, i) => ({ k, a: i * 2.4 + (i % 3) * .3, r: .30 + (i * .37 % 1) * .38, v: (.030 + (i % 4) * .012) * (i % 2 ? 1 : -1), boss: i === 0, ph: i * 1.7, s: (k === 'goose' ? 1.62 : 1.34) * (.95 + (i * .31 % 1) * .1), dip: 0, dt: 4 + i * 2 })); this.boss = this.L[0]; this.boss.x = POND.x + 21; this.boss.z = POND.z - 1; }
-  update(dt, t, G) {
-    const near = Math.hypot(G.p.x - POND.x, G.p.z - POND.z) < 130 && !G.inside, n = {}; for (const d of this.L) { let x, z, ry; if (d.boss) { const c = Math.hypot(G.p.x - d.x, G.p.z - d.z) < 14; x = d.x + Math.sin(t * .4) * .5; z = d.z + Math.cos(t * .33) * .6; ry = c ? Math.atan2(G.p.x - x, G.p.z - z) : 1.5 + Math.sin(t * .3) * .6; } else { d.a += d.v * dt; const R = d.r + Math.sin(d.a * 3 + d.ph) * .05; x = POND.x + Math.cos(d.a) * POND.rx * R * 1.35; z = POND.z + Math.sin(d.a) * POND.rz * R * 1.35; ry = Math.atan2(-Math.sin(d.a) * d.v * POND.rx, Math.cos(d.a) * d.v * POND.rz); }
-      d.ry = d.ry === undefined ? ry : d.ry + wrap(ry - d.ry) * Math.min(1, dt * 1.8); d.joy = Math.max(0, (d.joy || 0) - dt); d.px = x; d.pz = z; if (!near) continue; const M = this.M[d.k], i = n[d.k] = (n[d.k] ?? -1) + 1, j = d.joy > 0 ? 1 : 0;
-      // now and then a duck tips forward to feed; geese only bend the neck
-      d.dt -= dt; if (d.dt < 0) d.dt = 9 + (d.ph * 7 % 9); const u = d.dt < 3 && !d.boss ? smooth(0, .5, d.dt) * smooth(3, 2.5, d.dt) : 0, tip = d.k !== 'goose' && d.ph % 2 < 1 ? u : 0, peck = tip ? .5 * u : u * 1.55 + (j ? Math.sin(t * 14) * .25 : Math.sin(t * .8 + d.ph) * .07); put(M, i, x, .085 + Math.sin(t * 1.7 + d.ph) * .007 + j * Math.abs(Math.sin(t * 9)) * .10 - tip * .05, z, tip * 1.25 - j * .35, d.ry, Math.sin(t * 1.3 + d.ph) * .03 + j * Math.sin(t * 18) * .1, d.s, d.ph, peck); }
-    for (const k in this.M) sent(this.M[k], near ? (n[k] ?? -1) + 1 : 0); }
-}
-
 // ---------------------------------------------------------------- pigeons, mynas, crows on the ground and in the air
 const BIRD = {
   pigeon: { s: 1, legs: '#a5443c', bill: '#3a3a3e', bl: .020, span: .30, eye: '#b0521f', hz: 34, col: (x, y, z, nx, ny, nz, id) => { if (id === 4) return '#4f5865'; if (id === 3) return mixc(x > 0 !== nz > 0 ? '#3f6258' : '#5e4a68', '#59626e', smooth(.165, .20, y) * .6); if (id === 2) return z < -.155 ? '#2f3237' : '#7b818b'; if (id === 1) { const q = z + y * .5; return (q < -.005 && q > -.022) || (q < -.050 && q > -.066) ? '#2c2e33' : '#959aa2'; } return y < .11 ? '#7f858f' : '#878d96'; }, wing: (u, v) => u > .62 ? mixc('#5c626b', '#2f3237', smooth(.62, 1, u)) : v > .56 && v < .68 && u < .5 ? '#2c2e33' : '#959aa2' },
@@ -119,10 +109,10 @@ function birdShape(kind, fly) {
 function kiteShape() { const F = new Flesh(), br = '#3f2f22', L = [limb([0, 0, .10], [0, 0, -.10], .062, .042, {}), limb([0, .01, .16], [0, .008, .20], .040, .032, { k: .05, id: 4 })]; F.melt(L, .03, (x, y, z, nx, ny, nz, id) => id === 4 ? '#6a5540' : mixc(br, '#5a432f', smooth(.2, -.8, ny))); F.line([[0, .005, .225], [0, -.004, .255], [0, -.02, .262]], t => .012 * (1 - t * .8), '#2a2622', { n: 4 }).web(4, 1, (u, v) => [(u - .5) * (.07 + v * .20), .0, -.12 - v * (.20 + Math.abs(u - .5) * .16)], (u, v) => mixc('#553f2c', '#3a2b20', v), {}); for (const s of [1, -1]) F.web(9, 2, (u, v) => { const lead = .10 + Math.sin(u * 2.6) * .075 - u * u * .13, ch = .20 * (1 - u * .22) * Math.sqrt(Math.max(0, 1 - Math.pow(u, 7) * .92)), jag = v === 1 && u > .6 ? Math.sin(u * 50) * .03 : 0; return [s * (.045 + u * .66), .012, lead - v * ch + jag]; }, (u, v, top) => top ? mixc(br, '#1f1813', u * .8) : u > .55 && u < .72 ? '#8a7860' : mixc('#4a382a', '#1f1813', u), { flip: s < 0, tag: () => 255 }); return F; }
 export class Birds { // small flocks that walk about, peck, and fly up together when you run at them; kites turn slowly overhead
   constructor(scene) {
-    const R = rng(41), mix = { pigeon: 'pigeon', myna: 'myna', crow: 'crow' }, what = ['pigeon', 'pigeon', 'myna', 'pigeon', 'myna', 'crow', 'pigeon']; this.F = [[-28, 0, 1], [46, 0, 4], [70, 36, 3], [44, -110, 2], [-104, 20, 5], [-20, 104, 6], [128, -118, 7]].map(([x, z], i) => ({ x, z, up: 0, L: [], k: what[i] })); const N = { pigeon: 0, myna: 0, crow: 0 };
+    const R = rng(41), mix = { pigeon: 'pigeon', myna: 'myna', crow: 'crow' }, what = ['pigeon', 'pigeon', 'myna', 'pigeon', 'myna', 'crow', 'pigeon']; this.F = [[-28, 0, 1], [46, 0, 4], [70, 36, 3], [44, -110, 2], [-104, 20, 5], [-20, 104, 6], [128, -118, 7]].map(([x, z], i) => ({ ...pos(x, z), up: 0, L: [], k: what[i] })); const N = { pigeon: 0, myna: 0, crow: 0 };
     for (const f of this.F) { const n = f.k === 'pigeon' ? 9 : f.k === 'myna' ? 5 : 4; for (let i = 0; i < n + 2; i++) { const k = i < n ? f.k : f.k === 'crow' ? 'myna' : R.chance(.5) ? 'crow' : f.k; N[k]++; f.L.push({ k: mix[k], x: f.x + R.r(-3, 3), z: f.z + R.r(-3, 3), ry: R() * 6, hop: R() * 3, a: R() * 6.3, fl: 0, s: R.r(1.12, 1.26), pk: 0, pt: R() * 4, h: 0 }); } }
     this.M = {}; this.A = {}; for (const k in N) { const s = BIRD[k].s; this.M[k] = herd(scene, birdShape(k, false), coat('bird', { pivot: [0, .155 * s, .055 * s] }), N[k]); this.A[k] = herd(scene, birdShape(k, true), coat('bird', { fly: true, pivot: [.030 * s, 0, BIRD[k].span * s], hz: BIRD[k].hz, amp: 1 }), N[k]); }
-    this.K = herd(scene, kiteShape(), coat('bird', { fly: true, pivot: [.045, 0, .66], hz: 5.5, amp: .5 }), 5); this.K.castShadow = false; this.kl = [[-20, -30, 26, 44], [60, 40, 20, 38], [-95, 70, 30, 52], [90, -90, 24, 47], [10, 90, 18, 58]].map(([x, z, r, y], i) => ({ x, z, r, y, a: i * 1.9, v: (.16 + i * .012) * (i % 2 ? -1 : 1) }));
+    this.K = herd(scene, kiteShape(), coat('bird', { fly: true, pivot: [.045, 0, .66], hz: 5.5, amp: .5 }), 5); this.K.castShadow = false; this.kl = [[-20, -30, 26, 44], [60, 40, 20, 38], [-95, 70, 30, 52], [90, -90, 24, 47], [10, 90, 18, 58]].map(([x, z, r, y], i) => ({ ...pos(x, z), r: r * 1.3, y, a: i * 1.9, v: (.16 + i * .012) * (i % 2 ? -1 : 1) }));
   }
   update(dt, t, G) {
     const g = { pigeon: 0, myna: 0, crow: 0 }, a = { pigeon: 0, myna: 0, crow: 0 }; for (const f of this.F) { const d = Math.hypot(G.p.x - f.x, G.p.z - f.z); if (d < 4.6 && G.p.sp > 3 && f.up <= 0) { f.up = 9; G.sfx && G.sfx('flap', .5); } f.up -= dt; if (d > 75 || G.inside) continue;
